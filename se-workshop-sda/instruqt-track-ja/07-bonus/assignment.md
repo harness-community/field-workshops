@@ -9,6 +9,14 @@ tabs:
   title: Harness
   type: browser
   hostname: harness
+- title: エディター
+  type: code
+  hostname: sandbox
+  path: /root/sda-showcase
+- title: コミット
+  type: service
+  hostname: sandbox
+  port: 8020
 - id: 910q4z6sie1x
   title: あなたのアプリ
   type: service
@@ -105,6 +113,6 @@ In the showcase pipeline, add a Run step after "Unit tests" named "Vet" that use
 もう一度アプリをカスタマイズする
 ===
 
-`showcase.yaml` の `flavor` を `ticker` と `billboard` の間で切り替え、バージョンを上げてリリースします。承認、カナリアデプロイ、ヘルスチェックはすべて、追加の作業なしでそのまま適用されます。
+**エディター** タブで `showcase.yaml` の `flavor` を `ticker` と `billboard` の間で切り替え、バージョンを上げて保存します。**コミット** タブから `main` にコミットし、パイプラインを実行してリリースします。承認、カナリアデプロイ、ヘルスチェックはすべて、追加の作業なしでそのまま適用されます。
 
 完了したら **Check** をクリックして、ワークショップを終了します。Harness でのビルドにご参加いただき、ありがとうございました！

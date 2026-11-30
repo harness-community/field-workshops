@@ -27,3 +27,10 @@ if status in sda.PASSED or not sda.rolled_back(sda.execution(run)):
     sda.fail(f"The bad release finished with status {status} and didn't roll back. "
              "Open the pipeline in Harness to see why.")
 print(f"Bad release 1.3.0 failed its health check and rolled back ({status}).")
+
+# Load main's showcase.yaml into the エディター tab: Skip and other scripts change main directly
+try:
+    import commit_panel
+    commit_panel.sync()
+except (SystemExit, Exception):
+    print("Couldn't refresh the editor's showcase.yaml; the コミット tab's 「main の最新版を取得」 does the same.")

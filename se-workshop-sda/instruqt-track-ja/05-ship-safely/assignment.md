@@ -9,6 +9,14 @@ tabs:
   title: Harness
   type: browser
   hostname: harness
+- title: エディター
+  type: code
+  hostname: sandbox
+  path: /root/sda-showcase
+- title: コミット
+  type: service
+  hostname: sandbox
+  port: 8020
 - id: egyv0wcllsbw
   title: あなたのアプリ
   type: service
@@ -101,7 +109,7 @@ done
 正常なリリースを出す
 ===
 
-1) **Code Repository** → **sda-showcase** で `showcase.yaml` を編集します。`message` または `tagline` を変更し、`version` を上げます（例: `1.1.0` → `1.2.0`）。`main` に直接コミットします
+1) **エディター** タブで `showcase.yaml` を編集します。`message` または `tagline` を変更し（日本語や絵文字も使えます）、`version` を上げます（例: `1.1.0` → `1.2.0`）。保存したら、**コミット** タブで **main に直接コミットする** を選択して **コミット** をクリックします
 2) **showcase** パイプラインを実行します
 3) **Canary deploy** の実行中に **あなたのアプリ** タブを確認します。新しいバージョンの Pod が画面下部のストリップに表示されます。その後ローリングデプロイに引き継がれ、ページに新しいリリースが表示されます
 
@@ -110,12 +118,12 @@ done
 
 次に、起動は正常でもトラフィックを処理できないリリースを、誰かが出してしまったと想定します。
 
-1) `showcase.yaml` をもう一度編集します。`version` を `1.3.0` に上げ、次のように設定します。
+1) **エディター** タブで `showcase.yaml` をもう一度編集します。`version` を `1.3.0` に上げ、次のように設定します。
    ```
    release:
      healthy: false
    ```
-2) `main` にコミットし、パイプラインを実行します
+2) 保存して **コミット** タブから `main` にコミットし、パイプラインを実行します
 3) **Canary health check** が失敗し、ステージが **ロールバック** される様子を確認します。不良なバージョンが動いたのはカナリアだけです。アプリはその間ずっと 1.2.0 のままです。**あなたのアプリ** タブで確認してください
 4) 失敗した **Canary health check** ステップをクリックし、**Analyze Error** をクリックします。AI は何が起きたと説明しているでしょうか？
 
@@ -125,7 +133,7 @@ done
 修正する
 ===
 
-`healthy: true` を設定し、`version` を `1.3.1` に上げてコミットし、パイプラインを実行します。今回はカナリアがチェックに合格し、1.3.1 がロールアウトされます。
+**エディター** タブで `healthy: true` を設定し、`version` を `1.3.1` に上げて保存します。**コミット** タブから `main` にコミットし、パイプラインを実行します。今回はカナリアがチェックに合格し、1.3.1 がロールアウトされます。
 
 <!-- yaml-backup:start -->
 <details>

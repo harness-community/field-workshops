@@ -9,6 +9,14 @@ tabs:
   title: Harness
   type: browser
   hostname: harness
+- title: エディター
+  type: code
+  hostname: sandbox
+  path: /root/sda-showcase
+- title: コミット
+  type: service
+  hostname: sandbox
+  port: 8020
 - id: 6ewmonvagfuo
   title: ラボ認証情報
   type: service
@@ -44,27 +52,35 @@ h2.cyan { color: cyan; }
 showcase.yaml を編集する
 ===
 
-1) 左側のナビゲーションで **Code Repository** をクリックし、**sda-showcase** を選択します
-2) `showcase.yaml` をクリックし、**Edit** をクリックします
-3) 自分仕様に変更します。少なくとも `name` は変更してください。例えば次のような変更ができます。
+ファイルは **エディター** タブで編集します。このエディターはお使いのブラウザで動くので、日本語入力も絵文字の貼り付けもそのまま使えます。
+
+1) **エディター** タブを開き、`showcase.yaml` をクリックします
+2) 自分仕様に変更します。少なくとも `name` は変更してください。日本語の名前も使えます。例えば次のような変更ができます。
    - `flavor: billboard` にして、チーム向けの `message` を設定する
    - 自分のデスクで扱う `symbols`（最大 8 個）
    - 新しい `accent` カラー（`"#D7282F"` のように引用符で囲む）
-   - `emoji` を名前で指定する: `fire`、`tada`、`unicorn`、`chart`、`trophy` など。エディターでは絵文字を入力できないため、アプリが名前を絵文字に変換します
-4) `version` を `1.1.0` に上げます
+   - `emoji` を変更する: 絵文字をそのまま貼り付けるか（🚀 など）、名前で指定します（`fire`、`tada`、`unicorn`、`chart`、`trophy` など）
+3) `version` を `1.1.0` に上げます
+4) 保存します（Mac は **⌘S**、Windows は **Ctrl+S**）
 
 > [!IMPORTANT]
 > `accent` カラーの引用符は消さないでください。YAML では、引用符で囲まれていない `#` 以降はコメントとして扱われます。
 
-> [!NOTE]
-> `name` や `message` には日本語も使えます。**Harness** タブで日本語を入力できない場合は、**Harness（新しいウィンドウ）** タブから編集してください。
+ブランチにコミットする
+===
+
+1) **コミット** タブを開きます。保存した `showcase.yaml` の内容が表示されます。表示されない場合は、ページを再読み込みしてください
+2) **新しいブランチを作成してコミットする** を選択し、ブランチ名は `brand-my-app` のままにします
+3) コミットメッセージを入力し（日本語でもかまいません）、**コミット** をクリックします
+
+ファイルに問題がある場合（YAML の書式、`version` の形式など）は、コミットせずに理由を表示します。エディターで修正して保存し、もう一度 **コミット** をクリックしてください。
 
 プルリクエストを作成する
 ===
 
-1) **Commit changes** をクリックします
-2) **Create a new branch and start a pull request** を選択し、ブランチ名を `brand-my-app` にします
-3) プルリクエストのフォームで、説明欄の **AI** ボタンをクリックすると、AI がサマリーを書きます。内容を確認し、必要に応じて編集してください
+1) **Harness** タブで **Code Repository** → **sda-showcase** を開き、**Pull Requests** をクリックします
+2) **New Pull Request** をクリックし、`brand-my-app` から `main` へのプルリクエストを作成します
+3) 説明欄の **AI** ボタンをクリックすると、AI がサマリーを書きます。内容を確認し、必要に応じて編集してください
 4) **Create pull request** をクリックします
 5) **Squash and merge** をクリックし、**Confirm** をクリックします
 
