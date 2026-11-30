@@ -8,6 +8,11 @@ import sda_checks as sda
 text = sda.code_file("showcase.yaml") or sda.seed_text()
 if text != sda.seed_text() and sda.pull_requests("merged") and not sda.validate_showcase(text):
     print("Already branded and merged; nothing to do.")
+    try:
+        import commit_panel
+        commit_panel.sync()
+    except (SystemExit, Exception):
+        pass
     sys.exit(0)
 
 branded = (sda.seed_text()
@@ -19,3 +24,10 @@ sda.commit_file("showcase.yaml", branded, "Brand the app", new_branch=branch)
 number = sda.open_and_merge_pr(branch, "Brand the app",
                                "Skipped ahead: renamed the desk and bumped the version to 1.1.0.")
 print(f"Merged pull request #{number}.")
+
+# Load main's showcase.yaml into the エディター tab: Skip and other scripts change main directly
+try:
+    import commit_panel
+    commit_panel.sync()
+except (SystemExit, Exception):
+    print("Couldn't refresh the editor's showcase.yaml; the コミット tab's 「main の最新版を取得」 does the same.")

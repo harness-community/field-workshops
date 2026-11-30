@@ -79,6 +79,7 @@ shutil.copytree("field-workshops/assets/kubernetes-manifests/v2/", f"{harness_pa
 shutil.copytree("field-workshops/se-workshop-sda/assets/app/", f"{sda_path}/app", dirs_exist_ok=True)
 shutil.copytree("field-workshops/se-workshop-sda/assets/yaml_spec/", f"{sda_path}/yaml_spec", dirs_exist_ok=True)
 shutil.copy("field-workshops/se-workshop-sda/assets/lib/sda_checks.py", sda_path)
+shutil.copy("field-workshops/se-workshop-sda/assets/lib/commit_panel.py", sda_path)
 shutil.copy(f"{sda_path}/app/showcase.yaml", f"{sda_path}/seed/showcase.yaml")
 shutil.rmtree("field-workshops")
 
@@ -185,6 +186,55 @@ else:
     raise RuntimeError("Could not seed the sda-showcase repo")
 shutil.rmtree(seed_dir)
 print("Seeded sda-showcase into Harness Code.")
+
+# The Harness Code web editor drops Japanese input and emoji (CODE-6924), so students edit
+# showcase.yaml in the エディター tab (Instruqt's code editor, in their own browser) and commit it
+# from the コミット tab: commit_panel.py, a small web form on port 8020 that commits through the
+# Code API. Its credentials live in a root-only env file, never in the folder students edit.
+import commit_panel  # noqa: E402
+
+os.makedirs(commit_panel.LOCAL_DIR, exist_ok=True)
+for attempt in range(5):
+    if commit_panel.sync() is not None:
+        break
+    time.sleep(5)
+else:
+    print("WARNING: could not copy showcase.yaml into the editor folder; the panel's sync button will retry")
+panel_env = f"{sda_path}/panel.env"
+fd = os.open(panel_env, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w") as f:
+    f.write(f"SE_WORKSHOP_ACCOUNT_ID={HARNESS_ACCOUNT_ID}\n"
+            f"SE_WORKSHOP_ORG_ID={HARNESS_ORG_ID}\n"
+            f"SE_WORKSHOP_PAT={HARNESS_PAT}\n"
+            f"SDA_PROJECT={harness_project}\n")
+os.chmod(panel_env, 0o600)
+if shutil.which("systemctl"):
+    with open("/etc/systemd/system/sda-commit-panel.service", "w") as f:
+        f.write(f"""\
+[Unit]
+Description=SDA workshop commit panel
+After=network-online.target
+
+[Service]
+EnvironmentFile={panel_env}
+ExecStart={sys.executable} {sda_path}/commit_panel.py serve
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+""")
+    # Not fatal: without the panel, students can still commit ASCII edits in the web editor
+    subprocess.run(["systemctl", "daemon-reload"], check=False)
+    if subprocess.run(["systemctl", "enable", "--now", "sda-commit-panel.service"], check=False).returncode:
+        print("WARNING: the commit panel service did not start; see journalctl -u sda-commit-panel")
+else:
+    panel_vars = dict(os.environ, SE_WORKSHOP_ACCOUNT_ID=HARNESS_ACCOUNT_ID, SE_WORKSHOP_ORG_ID=HARNESS_ORG_ID,
+                      SE_WORKSHOP_PAT=HARNESS_PAT, SDA_PROJECT=harness_project)
+    subprocess.Popen([sys.executable, f"{sda_path}/commit_panel.py", "serve"], env=panel_vars,
+                     stdout=open(f"{harness_path}/misc/commit-panel.log", "a"), stderr=subprocess.STDOUT,
+                     start_new_session=True)
+print("Started the commit panel on port 8020.")
 
 # Export variables the assignments and scripts use
 image_repo = sda.tf_output("image_repo")
