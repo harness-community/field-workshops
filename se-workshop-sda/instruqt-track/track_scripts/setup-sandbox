@@ -129,7 +129,22 @@ utils.k8s.apply_k8s_manifests([
 # Provision resources via Terraform: Code repo, HAR registry and its token, connectors,
 # project variables, and the (disabled) Guardrails policy set
 instruqt_sandbox_id = os.getenv("INSTRUQT_PARTICIPANT_ID")
-utils.misc.run_command(f"tofu -chdir={harness_path}/terraform init > {harness_path}/misc/tofu_init.log 2>&1")
+# tofu init downloads the Harness provider from registry.opentofu.org, which now and then fails or
+# times out. Retry, keep the log, and stop here with the real error: an init that quietly failed
+# otherwise surfaces later as a confusing "Inconsistent dependency lock file" from apply.
+tofu_init_log = f"{harness_path}/misc/tofu_init.log"
+for attempt in range(1, 6):
+    init = subprocess.run(f"tofu -chdir={harness_path}/terraform init -no-color",
+                          shell=True, capture_output=True, text=True)
+    with open(tofu_init_log, "a") as log:
+        log.write(f"=== tofu init attempt {attempt} (exit {init.returncode}) ===\n{init.stdout}{init.stderr}\n")
+    if init.returncode == 0:
+        break
+    print(f"tofu init attempt {attempt} of 5 failed:")
+    print((init.stdout + init.stderr)[-1500:])
+    time.sleep(5 * attempt)
+else:
+    raise RuntimeError("tofu init failed after 5 attempts; the output is above and in " + tofu_init_log)
 tfvars_file_content = f"""\
 account_id          = "{HARNESS_ACCOUNT_ID}"
 org_id              = "{HARNESS_ORG_ID}"
