@@ -9,11 +9,13 @@ tabs:
   title: Harness
   type: browser
   hostname: harness
-- title: エディター
+- id: xd68pmaf1gmj
+  title: エディター
   type: code
   hostname: sandbox
   path: /root/sda-showcase
-- title: コミット
+- id: t09scx2rv5lu
+  title: コミット
   type: service
   hostname: sandbox
   port: 8020
