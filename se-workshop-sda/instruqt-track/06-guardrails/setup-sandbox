@@ -23,12 +23,12 @@ if (config.get("release") or {}).get("healthy") is False:
     except SystemExit:
         print("Couldn't fix forward; the student can set release.healthy back to true.")
 
-# Load main's showcase.yaml into the Editor tab: Skip and other scripts change main directly
+# Load main's files into the Editor tab: Skip and other scripts change main directly
 try:
     import commit_panel
     commit_panel.sync()
 except (SystemExit, Exception):
-    print("Couldn't refresh the Editor tab's showcase.yaml; the Commit tab's sync button does the same.")
+    print("Couldn't refresh the Editor tab's files; the Commit tab's sync button does the same.")
 
 with open(f"{sda.SDA_DIR}/guardrails_started_ms", "w") as f:
     f.write(str(int(time.time() * 1000)))

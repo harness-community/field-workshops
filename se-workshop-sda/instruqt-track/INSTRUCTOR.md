@@ -54,7 +54,7 @@ These were not verifiable from outside the UI. Fix the assignment wording for an
       have the agent author only the pipeline.
 - [ ] **Analyze Error** appears on a failed CI step (Lab 2) and on a failed Shell Script step
       (Lab 4).
-- [ ] **PR AI summary**: the AI button in the pull request description box (Lab 1).
+- [ ] **PR AI summary**: the AI button (a ⚡ lightning bolt) in the pull request description box (Lab 1).
 - [ ] **Harness Cloud CI** builds run in this account, without quota or credit errors.
 - [ ] **HAR URL on prod-1.** Setup derives the host from the registry's `url` field. Confirm
       the `IMAGE_PATH` shown in Lab 3's service prompt looks right, and that Lab 2's Check finds
@@ -69,13 +69,17 @@ These were not verifiable from outside the UI. Fix the assignment wording for an
 - [ ] **Policy-blocked run** shows the `deploy_needs_approval` message where Lab 5 says it does.
 - [ ] **Policies path**: a temp user finds **Deploys need an approval** under **Project Settings** →
       **Policies** (Lab 5) and can open it read-only.
-- [ ] **Audit Trail path**: a temp user (project admin, not account admin) can reach the Audit
-      Trail the bonus describes, and the agent's changes show as made by that user. Reviewer
-      feedback suggests "Project Settings → Audit Trail" may not match the UI.
+- [ ] **Audit Trail path**: a temp user (project admin, not account admin) can open
+      **Account Settings** → **Security and Governance** → **Audit Trail** (the bonus), and the
+      agent's changes show as made by that user. Don't send them to the project filter: it fails
+      with "Missing permission core_audit_view", because that permission exists only at org and
+      account scope. If the whole page shows that error, cut the step and show the trail
+      yourself in the wrap
 - [ ] **Approval button**: the approver is the person who ran the pipeline
       (`disallowPipelineExecutor: false` in the solve template).
-- [ ] **Editor and Commit tabs** (Labs 1 and 4, bonus): save in the Editor, commit to a branch and
-      to `main` from the Commit tab, and see the commit in Harness Code. Paste an emoji too.
+- [ ] **Editor and Commit tabs** (Labs 1, 2 and 4, bonus): save in the Editor, commit to a branch and
+      to `main` from the Commit tab, and see the commit in Harness Code. Paste an emoji too. In Lab 2,
+      the Commit tab shows only the `market.go` fix, not `showcase.yaml`.
 - [ ] **Canary in the pod strip** (Lab 4): on the bad release, the canary pod shows up in the
       **Your App** strip marked ✕, then the page announces the rollback.
 - [ ] **Agent creates a trigger** (bonus): the "Ship on commit" prompt gives a Harness Code push
@@ -140,7 +144,8 @@ one reason the lab edits in the Editor tab.
 ### Lab 2: Build with the agent
 The agent creates the `showcase` pipeline: Run step (`go test`) + Build and Push to HAR. The
 first run fails on purpose: `internal/market/market.go` line 33 uses `HasPrefix(s, "JPY")`;
-yen pairs end with JPY, so the fix is `HasSuffix`. Analyze Error should find it.
+yen pairs end with JPY, so the fix is `HasSuffix`. Analyze Error should find it. Students fix it in
+the Editor tab and commit from the Commit tab, which commits only the files they changed.
 **Check:** a CI stage with Run and BuildAndPush steps, a green run, and tags in the student's
 registry. **Common miss:** the agent names the pipeline differently. Check accepts the only
 pipeline in the project, but later Skips assume `showcase`; have them ask the agent to rename.
@@ -200,7 +205,7 @@ labs a trigger would double every "commit, then click Run" and every Skip. No Ch
 | Rolling deploy fails: `spec.selector ... field is immutable` | Someone removed `harness.io/track: stable` from `deploy/manifests/deployment.yaml` (it's there so the switch from rolling to canary works) | Put the label back, or delete the `showcase` Deployment in the namespace and rerun |
 | App flaps between healthy and 503 after a rollback | The agent's canary has no Canary Delete in its rollback steps, so the bad canary pod stays behind the Service | Ask the agent to add Canary Delete to the rollback steps, then rerun |
 | Lab 5 run never asks for approval | No Approval stage before Deploy | Ask the agent again, or Skip |
-| Commit tab says showcase.yaml "was changed outside this panel" | Skip, a lab setup or the Harness Code web editor changed the file on `main` | Click **Get the latest from main**, reopen the file in the Editor tab, and make the change again |
+| Commit tab says a file "was changed outside this panel" | Skip, a lab setup or the Harness Code web editor changed that file on `main` | Click **Get the latest from main**, reopen the file in the Editor tab, and make the change again |
 | Commit tab blank or a proxy error | The panel service isn't running | On the VM: `systemctl restart sda-commit-panel` (logs: `journalctl -u sda-commit-panel`). Meanwhile, edit in the Harness Code web editor |
 | Any lab hopelessly stuck | — | Skip. Every solve is idempotent and leaves the next lab's start state |
 
@@ -213,7 +218,8 @@ delegate on the VM's k3s, then `tofu apply` of `assets/terraform/sda-workshop/`:
 
 - Harness Code repo `sda-showcase` (seeded by git push from `assets/app/`)
 - The Commit tab: `commit_panel.py` as the `sda-commit-panel` systemd service on port 8020, with
-  main's `showcase.yaml` copied to `/root/sda-showcase` for the Editor tab. Lab setups and Skips
+  main's `showcase.yaml` and `internal/market/market.go` copied to `/root/sda-showcase` for the
+  Editor tab (`FILES` in the panel). Lab setups and Skips
   that change `main` copy it again
 - HAR registry (identifier = project), service account `har_robot` + token secret, Docker
   connector `har`

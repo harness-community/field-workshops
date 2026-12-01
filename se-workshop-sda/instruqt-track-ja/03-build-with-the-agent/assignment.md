@@ -9,6 +9,16 @@ tabs:
   title: Harness
   type: browser
   hostname: harness
+- id: pbzbauvthr6t
+  title: エディター
+  type: code
+  hostname: sandbox
+  path: /root/sda-showcase
+- id: 3jjze1wxx3yp
+  title: コミット
+  type: service
+  hostname: sandbox
+  port: 8020
 - id: toxqrpcjcyyb
   title: ラボ認証情報
   type: service
@@ -91,7 +101,7 @@ Add a CI stage named "Build" that runs on Harness Cloud (Linux, AMD64) with two 
 
 1) 失敗した **Unit tests** ステップをクリックし、テスト出力を読みます。どのテストが失敗したか、何が期待され、実際には何が返されたかを確認してください
 2) **Analyze Error** をクリックして、別の視点からの意見を得ます。AI がログとコードを読み取ります
-3) `internal/market/market.go` を開き、失敗の原因となっている行を見つけます
+3) **エディター** タブで `internal/market/market.go` を開き、失敗の原因となっている行を見つけます
 
 <details>
 <summary>わからない場合はクリックして答えを表示</summary>
@@ -102,11 +112,10 @@ Add a CI stage named "Build" that runs on Harness Cloud (Linux, AMD64) with two 
 バグを修正して成功させる
 ===
 
-1) **Code Repository** → **sda-showcase** → `internal/market/market.go` に移動し、**Edit** をクリックします
-2) バグを修正します
-3) **Commit changes** をクリックし、`main` に直接コミットします
-4) **showcase** パイプラインをもう一度実行します。テストが成功し、イメージがビルドされて、レジストリにプッシュされます
-5) 左側のナビゲーションで **Artifact Registries** を開き、実行番号のタグが付いた `sda-showcase` イメージを見つけます
+1) **エディター** タブでバグを修正し、ファイルを保存します（Mac は ⌘S、それ以外は Ctrl+S）
+2) **コミット** タブで、表示された変更があなたの修正であることを確認し、**main に直接コミットする** を選択して **コミット** をクリックします
+3) **showcase** パイプラインをもう一度実行します。テストが成功し、イメージがビルドされて、レジストリにプッシュされます
+4) 左側のナビゲーションで **Artifact Registries** を開き、実行番号のタグが付いた `sda-showcase` イメージを見つけます
 
 > [!NOTE]
 > **ここで起きたこと:** エージェントがパイプラインを作成し、AI が失敗の診断を手伝いました。どちらも皆さんが確認し、その都度判断を下したのは皆さん自身です。

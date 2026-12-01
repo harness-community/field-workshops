@@ -11,6 +11,13 @@ if source and BUG in source:
                     "Quote yen pairs to 2 decimals: they end with JPY")
     print("Fixed the yen-pair bug in internal/market/market.go.")
 
+# Load main's files into the Editor tab: Skip and other scripts change main directly
+try:
+    import commit_panel
+    commit_panel.sync()
+except (SystemExit, Exception):
+    print("Couldn't refresh the Editor tab's files; the Commit tab's sync button does the same.")
+
 sda.upsert_pipeline(sda.render("pipeline.yaml.template", deploy="none"))
 run = sda.run_pipeline(sda.PIPELINE_ID)
 status = sda.wait_for(run, timeout=900)

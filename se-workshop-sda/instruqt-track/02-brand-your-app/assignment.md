@@ -88,7 +88,7 @@ Open a pull request
 
 1) In the **Harness** tab, open **Code Repository** → **sda-showcase** and click **Pull Requests**
 2) Click **New Pull Request** and open a pull request from `brand-my-app` into `main`
-3) Click the **AI** button in the description box to have AI write the summary. Read what it
+3) Click the AI button (the ⚡ lightning bolt) in the description box to have AI write the summary. Read what it
    wrote, and edit it if you like
 4) Click **Create pull request**
 5) Click **Squash and merge**, then **Confirm**

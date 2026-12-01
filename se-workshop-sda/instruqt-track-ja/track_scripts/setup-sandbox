@@ -202,8 +202,8 @@ else:
 shutil.rmtree(seed_dir)
 print("Seeded sda-showcase into Harness Code.")
 
-# Students edit showcase.yaml in the Editor tab (Instruqt's code editor, in their own browser) and
-# commit it from the Commit tab: commit_panel.py, a small web form on port 8020 that commits
+# Students edit showcase.yaml and the Lab 2 bug in the Editor tab (Instruqt's code editor, in their
+# own browser) and commit them from the Commit tab: commit_panel.py, a small web form on port 8020 that commits
 # through the Code API. The Harness tab stays on the pipeline, and Japanese input and emoji work
 # (the Harness Code web editor drops them, CODE-6924). The panel's credentials live in a root-only
 # env file, never in the folder students edit. PANEL_LANG is the only line that differs between
@@ -217,7 +217,7 @@ for attempt in range(5):
         break
     time.sleep(5)
 else:
-    print("WARNING: could not copy showcase.yaml into the editor folder; the panel's sync button will retry")
+    print("WARNING: could not copy the repo files into the editor folder; the panel's sync button will retry")
 panel_env = f"{sda_path}/panel.env"
 fd = os.open(panel_env, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(fd, "w") as f:

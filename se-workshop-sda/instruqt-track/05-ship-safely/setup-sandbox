@@ -11,9 +11,9 @@ try:
 except (SystemExit, Exception):
     print("Couldn't pin the pipeline's delegate; the Health check troubleshooting row covers it.")
 
-# Load main's showcase.yaml into the Editor tab: Skip and other scripts change main directly
+# Load main's files into the Editor tab: Skip and other scripts change main directly
 try:
     import commit_panel
     commit_panel.sync()
 except (SystemExit, Exception):
-    print("Couldn't refresh the Editor tab's showcase.yaml; the Commit tab's sync button does the same.")
+    print("Couldn't refresh the Editor tab's files; the Commit tab's sync button does the same.")

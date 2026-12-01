@@ -82,7 +82,7 @@ showcase.yaml を編集する
 
 1) **Harness** タブで **Code Repository** → **sda-showcase** を開き、**Pull Requests** をクリックします
 2) **New Pull Request** をクリックし、`brand-my-app` から `main` へのプルリクエストを作成します
-3) 説明欄の **AI** ボタンをクリックすると、AI がサマリーを書きます。内容を確認し、必要に応じて編集してください
+3) 説明欄の AI ボタン（⚡ の稲妻アイコン）をクリックすると、AI がサマリーを書きます。内容を確認し、必要に応じて編集してください
 4) **Create pull request** をクリックします
 5) **Squash and merge** をクリックし、**Confirm** をクリックします
 
