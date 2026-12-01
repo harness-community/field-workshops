@@ -1,0 +1,34 @@
+replicaCount: 2
+
+image:
+  # Override with --set image.repository=<your-full-image-path> when deploying
+  # Harness pipeline overrides this via the artifact source
+  repository: demo-app
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Harness fills this from <+artifacts.primary.imagePullSecret> at deploy time
+dockercfg: ""
+
+service:
+  # The Java Demo tab in Instruqt opens this port on your sandbox VM
+  type: NodePort
+  port: 80
+  targetPort: 8080
+  nodePort: 30081
+
+ingress:
+  enabled: false
+  host: demo-app.local
+
+# Java 25 on Jetty 12 needs room: 64Mi got OOMKilled, and 200m CPU starved startup past the liveness probe
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+env:
+  APP_VERSION: "1.0.0"
