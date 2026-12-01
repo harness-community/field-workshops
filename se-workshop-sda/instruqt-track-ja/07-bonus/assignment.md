@@ -112,9 +112,30 @@ In the showcase pipeline, add a Run step after "Unit tests" named "Vet" that use
 ```
 </details>
 
-もう一度アプリをカスタマイズする
+コミットのたびにリリースする
 ===
 
-**エディター** タブで `showcase.yaml` の `flavor` を `ticker` と `billboard` の間で切り替え、バージョンを上げて保存します。**コミット** タブから `main` にコミットし、パイプラインを実行してリリースします。承認、カナリアデプロイ、ヘルスチェックはすべて、追加の作業なしでそのまま適用されます。
+今日はコミットのたびに **Run** をクリックしてきました。この 2 つをエージェントにつなげてもらいましょう。
+
+```
+showcase パイプラインに "Ship on commit" という名前のトリガーを作成してください。Harness Code の sda-showcase リポジトリの main ブランチにプッシュされたときにパイプラインを実行します。ただし、そのプッシュで showcase.yaml が変更された場合に限ります。
+```
+
+<details>
+<summary>英語のプロンプト（エージェントの応答がうまくいかない場合）</summary>
+
+```
+Create a trigger named "Ship on commit" for the showcase pipeline. It runs the pipeline whenever someone pushes to the main branch of the sda-showcase repository in Harness Code, but only if the push changes showcase.yaml.
+```
+</details>
+
+1) 内容を確認して受け入れます。トリガーは **showcase** パイプラインの **Triggers** にあります
+2) **エディター** タブで `showcase.yaml` の `flavor` を `ticker` と `billboard` の間で切り替え、`version` を上げて保存します
+3) **コミット** タブから `main` に直接コミットします。**Run** はクリックしないでください
+4) **Harness** タブでパイプラインの **Executions** を開きます。あなたではなく **Ship on commit** トリガーによって、実行が自動的に開始されています
+5) **Approve release** に到達したら承認します。ポリシー、カナリアデプロイ、ヘルスチェックは、実行がどのように開始されたかに関係なく適用されます。コミットも、クリックと同じゲートを通過します
+
+> [!NOTE]
+> `showcase.yaml` の条件があるため、コードや README だけを変更したコミットではリリースされません。`main` へのすべてのコミットでリリースしたい場合は、条件を変更するようエージェントに依頼してください。
 
 完了したら **Check** をクリックして、ワークショップを終了します。Harness でのビルドにご参加いただき、ありがとうございました！

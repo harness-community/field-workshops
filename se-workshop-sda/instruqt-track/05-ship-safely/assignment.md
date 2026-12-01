@@ -10,6 +10,14 @@ tabs:
   title: Harness
   type: browser
   hostname: harness
+- title: Editor
+  type: code
+  hostname: sandbox
+  path: /root/sda-showcase
+- title: Commit
+  type: service
+  hostname: sandbox
+  port: 8020
 - id: lmobosjki3zm
   title: Your App
   type: service
@@ -83,8 +91,9 @@ done
 Ship a good release
 ===
 
-1) In **Code Repository** → **sda-showcase**, edit `showcase.yaml`: change your `message` or
-   `tagline`, and bump `version` (for example `1.1.0` → `1.2.0`). Commit straight to `main`
+1) In the **Editor** tab, edit `showcase.yaml`: change your `message` or `tagline`, and bump
+   `version` (for example `1.1.0` → `1.2.0`). Save, then in the **Commit** tab choose
+   **Straight to main** and click **Commit**
 2) Run the **showcase** pipeline
 3) Watch the **Your App** tab while **Canary deploy** runs: a pod on the new version appears in the
    strip at the bottom. Then the rolling deploy takes over, and the page announces the new release
@@ -94,15 +103,18 @@ Ship a bad release
 
 Now pretend somebody ships a release that starts fine but can't serve traffic.
 
-1) Edit `showcase.yaml` again. Bump `version` to `1.3.0` and set:
+1) In the **Editor** tab, edit `showcase.yaml` again. Bump `version` to `1.3.0` and set:
    ```
    release:
      healthy: false
    ```
-2) Commit to `main` and run the pipeline
-3) Watch the **Canary health check** fail and the stage **roll back**. Only the canary ever ran the
-   bad version. Your app stays on 1.2.0 the whole time: check the **Your App** tab
-4) Click the failed **Canary health check** step and click **Analyze Error**. What does AI say happened?
+2) Save, commit to `main` from the **Commit** tab, and run the pipeline
+3) Watch the **Canary health check** fail and the stage **roll back**
+4) Open the **Your App** tab. Only the canary ever ran the bad version: its pod shows up in the
+   strip marked ✕ and the page briefly picks up 1.3.0. Then the canary is deleted and the page
+   announces the rollback to 1.2.0. The other pods ran 1.2.0 the whole time. It happens in seconds, so if you were on the Harness tab, read
+   **Release history** on the page. If the page looks stuck, click the refresh icon on the tab
+5) Click the failed **Canary health check** step and click **Analyze Error**. What does AI say happened?
 
 > [!NOTE]
 > **This is what most scripted deploys can't do:** detect a bad release in seconds, before it
@@ -111,8 +123,8 @@ Now pretend somebody ships a release that starts fine but can't serve traffic.
 Put it right
 ===
 
-Set `healthy: true`, bump `version` to `1.3.1`, commit, and run the pipeline. This time the
-canary passes and 1.3.1 rolls out.
+In the **Editor** tab, set `healthy: true` and bump `version` to `1.3.1`. Save, commit to `main`
+from the **Commit** tab, and run the pipeline. This time the canary passes and 1.3.1 rolls out.
 
 <!-- yaml-backup:start -->
 <details>

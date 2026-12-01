@@ -31,6 +31,10 @@ func New(cfg brand.Config, web fs.FS) http.Handler {
 		writeJSON(w, http.StatusOK, market.Board(cfg.Symbols, time.Now()))
 	})
 	mux.HandleFunc("GET /version", func(w http.ResponseWriter, r *http.Request) {
+		// A Kubernetes Service picks a pod per TCP connection, not per request. Closing the
+		// connection makes every poll pick again, so the page sees every pod, the canary
+		// included. With keep-alive, a proxy's reused connection would pin it to one pod.
+		w.Header().Set("Connection", "close")
 		host, _ := os.Hostname()
 		writeJSON(w, http.StatusOK, map[string]any{
 			"version":     cfg.Version,

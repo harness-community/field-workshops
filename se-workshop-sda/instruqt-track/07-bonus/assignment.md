@@ -9,6 +9,14 @@ tabs:
   title: Harness
   type: browser
   hostname: harness
+- title: Editor
+  type: code
+  hostname: sandbox
+  path: /root/sda-showcase
+- title: Commit
+  type: service
+  hostname: sandbox
+  port: 8020
 - id: ddurlsaj23fh
   title: Your App
   type: service
@@ -74,10 +82,26 @@ Write an OPA policy for pipelines that denies any Build and Push step that doesn
 In the showcase pipeline, add a Run step after "Unit tests" named "Vet" that uses golang:1.27-alpine and runs: go vet ./...
 ```
 
-Make the app yours, again
+Ship on every commit
 ===
 
-Switch `flavor` between `ticker` and `billboard` in `showcase.yaml`, bump the version, and ship
-it. The approval, the canary, and the health checks all come along for free.
+All day you've clicked **Run** after each commit. Have the agent wire the two together:
+
+```
+Create a trigger named "Ship on commit" for the showcase pipeline. It runs the pipeline whenever someone pushes to the main branch of the sda-showcase repository in Harness Code, but only if the push changes showcase.yaml.
+```
+
+1) Review and accept. The trigger is on the **showcase** pipeline, under **Triggers**
+2) In the **Editor** tab, switch `flavor` between `ticker` and `billboard` in `showcase.yaml`, bump
+   `version`, and save
+3) In the **Commit** tab, commit straight to `main`. Don't click **Run**
+4) In the **Harness** tab, open the pipeline's **Executions**: a run has started on its own, started
+   by the **Ship on commit** trigger rather than by you
+5) Approve it when it reaches **Approve release**. The policy, the canary and the health checks
+   don't care how a run started, so a commit goes through the same gates as a click
+
+> [!NOTE]
+> The `showcase.yaml` condition is why a commit that only touches the code or the README wouldn't
+> ship. Ask the agent to change it if you'd rather every commit to `main` shipped.
 
 Click **Check** when you're done to finish the workshop. Thanks for building with Harness!

@@ -10,6 +10,14 @@ tabs:
   title: Harness
   type: browser
   hostname: harness
+- title: Editor
+  type: code
+  hostname: sandbox
+  path: /root/sda-showcase
+- title: Commit
+  type: service
+  hostname: sandbox
+  port: 8020
 - id: sftdvtj5rppt
   title: Lab Credentials
   type: service
@@ -46,26 +54,40 @@ team would: on a branch, through a pull request.
 Edit showcase.yaml
 ===
 
-1) In the left navigation, click **Code Repository**, then **sda-showcase**
-2) Click `showcase.yaml`, then **Edit**
-3) Make it yours. Change at least the `name`. Some ideas:
+You edit the file in the **Editor** tab, the way you would in your own IDE, so the **Harness** tab
+can stay where you left it.
+
+1) Open the **Editor** tab and click `showcase.yaml`
+2) Make it yours. Change at least the `name`. Some ideas:
    - `flavor: billboard` and a `message` for your team
    - your desk's `symbols` (up to 8)
    - a new `accent` color, in quotes, like `"#D7282F"`
-   - an `emoji`, by name: `fire`, `tada`, `unicorn`, `chart`, `trophy`... The editor can't type emoji,
-     so the app turns the name into one
-4) Bump `version` to `1.1.0`
+   - an `emoji`: paste one (🚀), or use a name like `fire`, `tada`, `unicorn`, `chart` or `trophy`
+3) Bump `version` to `1.1.0`
+4) Save (**⌘S** on a Mac, **Ctrl+S** on Windows)
 
 > [!IMPORTANT]
 > Keep the quotes around the `accent` color. In YAML, an unquoted `#` starts a comment.
 
+Commit to a branch
+===
+
+The **Commit** tab stands in for `git push` from your laptop.
+
+1) Open the **Commit** tab. It shows the `showcase.yaml` you saved. If it doesn't, reload the page
+2) Choose **A new branch, for a pull request**, and keep the branch name `brand-my-app`
+3) Type a commit message and click **Commit**
+
+If something's wrong with the file (the YAML, the `version` format, and so on), the tab says what
+and doesn't commit. Fix it in the **Editor** tab, save, and click **Commit** again.
+
 Open a pull request
 ===
 
-1) Click **Commit changes**
-2) Choose **Create a new branch and start a pull request**, and name the branch `brand-my-app`
-3) On the pull request form, click the **AI** button in the description box to have AI write
-   the summary. Read what it wrote, and edit it if you like
+1) In the **Harness** tab, open **Code Repository** → **sda-showcase** and click **Pull Requests**
+2) Click **New Pull Request** and open a pull request from `brand-my-app` into `main`
+3) Click the **AI** button in the description box to have AI write the summary. Read what it
+   wrote, and edit it if you like
 4) Click **Create pull request**
 5) Click **Squash and merge**, then **Confirm**
 

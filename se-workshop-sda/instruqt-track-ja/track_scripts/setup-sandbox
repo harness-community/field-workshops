@@ -202,10 +202,13 @@ else:
 shutil.rmtree(seed_dir)
 print("Seeded sda-showcase into Harness Code.")
 
-# The Harness Code web editor drops Japanese input and emoji (CODE-6924), so students edit
-# showcase.yaml in the エディター tab (Instruqt's code editor, in their own browser) and commit it
-# from the コミット tab: commit_panel.py, a small web form on port 8020 that commits through the
-# Code API. Its credentials live in a root-only env file, never in the folder students edit.
+# Students edit showcase.yaml in the Editor tab (Instruqt's code editor, in their own browser) and
+# commit it from the Commit tab: commit_panel.py, a small web form on port 8020 that commits
+# through the Code API. The Harness tab stays on the pipeline, and Japanese input and emoji work
+# (the Harness Code web editor drops them, CODE-6924). The panel's credentials live in a root-only
+# env file, never in the folder students edit. PANEL_LANG is the only line that differs between
+# the English and Japanese tracks.
+PANEL_LANG = "ja"
 import commit_panel  # noqa: E402
 
 os.makedirs(commit_panel.LOCAL_DIR, exist_ok=True)
@@ -221,7 +224,8 @@ with os.fdopen(fd, "w") as f:
     f.write(f"SE_WORKSHOP_ACCOUNT_ID={HARNESS_ACCOUNT_ID}\n"
             f"SE_WORKSHOP_ORG_ID={HARNESS_ORG_ID}\n"
             f"SE_WORKSHOP_PAT={HARNESS_PAT}\n"
-            f"SDA_PROJECT={harness_project}\n")
+            f"SDA_PROJECT={harness_project}\n"
+            f"SDA_PANEL_LANG={PANEL_LANG}\n")
 os.chmod(panel_env, 0o600)
 if shutil.which("systemctl"):
     with open("/etc/systemd/system/sda-commit-panel.service", "w") as f:
@@ -245,7 +249,7 @@ WantedBy=multi-user.target
         print("WARNING: the commit panel service did not start; see journalctl -u sda-commit-panel")
 else:
     panel_vars = dict(os.environ, SE_WORKSHOP_ACCOUNT_ID=HARNESS_ACCOUNT_ID, SE_WORKSHOP_ORG_ID=HARNESS_ORG_ID,
-                      SE_WORKSHOP_PAT=HARNESS_PAT, SDA_PROJECT=harness_project)
+                      SE_WORKSHOP_PAT=HARNESS_PAT, SDA_PROJECT=harness_project, SDA_PANEL_LANG=PANEL_LANG)
     subprocess.Popen([sys.executable, f"{sda_path}/commit_panel.py", "serve"], env=panel_vars,
                      stdout=open(f"{harness_path}/misc/commit-panel.log", "a"), stderr=subprocess.STDOUT,
                      start_new_session=True)

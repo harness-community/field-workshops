@@ -1,6 +1,8 @@
 // Shared by every flavor. It loads showcase.yaml (via /api/config), then polls /version every
 // second. Mid-rollout, old and new pods take turns answering, so the strip shows each pod's
 // version, announces a new release once, and announces a rollback when the old version is back.
+// A rerun without a version bump is still a new release: the build (the pipeline run that built
+// the image, also its tag) tells them apart.
 const $ = (id) => document.getElementById(id);
 const ENV_COLORS = { dev: "#f5b83d", qa: "#5aa9ff", staging: "#b18cff", prod: "#3ddc84" };
 
@@ -46,15 +48,19 @@ function toast(text) {
 }
 const newer = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }) > 0;
 
+const buildLabel = (build) => (build ? `#${build}` : "local");
+
 export function startReleaseStrip(onRelease) {
-  const pods = new Map(); // pod name -> { version, healthy, seen }
-  let current = null;
+  const pods = new Map(); // pod name -> { version, build, healthy, seen }
+  let current = null;      // the version the page treats as live
+  let currentBuild = null; // and the build of it
   let down = false;
 
-  function announce(text, log, version) {
+  function announce(text, log, version, build) {
     toast(text);
     logEvent(log);
     current = version;
+    currentBuild = build;
     $("version").classList.add("bump");
     setTimeout(() => $("version").classList.remove("bump"), 400);
     if (onRelease) onRelease(version);
@@ -69,27 +75,41 @@ export function startReleaseStrip(onRelease) {
       $("status-text").textContent = "Live";
       document.documentElement.style.setProperty("--env", ENV_COLORS[env] || "#9aa4b2");
       const now = Date.now();
-      pods.set(v.hostname, { version: v.version, healthy: v.healthy, seen: now });
+      const build = v.build || "";
+      pods.set(v.hostname, { version: v.version, build, healthy: v.healthy, seen: now });
+      const everyPodOn = (version, b) =>
+        [...pods.values()].every((p) => (p.version === version && p.build === b) || now - p.seen > 5000);
 
       if (current === null) {
-        logEvent(`Connected: version ${v.version} in ${env}`);
+        logEvent(`Connected: version ${v.version} (build ${buildLabel(build)}) in ${env}`);
         current = v.version;
+        currentBuild = build;
       } else if (newer(v.version, current)) {
-        announce(`New release answering: ${current} → ${v.version}`, `Version ${v.version} is live (was ${current})`, v.version);
-      } else if (v.version !== current &&
-                 [...pods.values()].every((p) => p.version === v.version || now - p.seen > 5000)) {
-        announce(`Rolled back: ${current} → ${v.version}`, `Rolled back to version ${v.version} (was ${current})`, v.version);
+        announce(`New release answering: ${current} → ${v.version}`,
+                 `Version ${v.version} (build ${buildLabel(build)}) is live (was ${current})`, v.version, build);
+      } else if (v.version !== current && everyPodOn(v.version, build)) {
+        announce(`Rolled back: ${current} → ${v.version}`,
+                 `Rolled back to version ${v.version} (was ${current})`, v.version, build);
+      } else if (v.version === current && build !== currentBuild) {
+        // Same version, different build: a rerun without a version bump, or a rollback of one
+        if (newer(build, currentBuild)) {
+          announce(`New build answering: ${buildLabel(currentBuild)} → ${buildLabel(build)} (version ${v.version})`,
+                   `Build ${buildLabel(build)} of ${v.version} is live (was ${buildLabel(currentBuild)})`, v.version, build);
+        } else if (everyPodOn(v.version, build)) {
+          announce(`Rolled back: build ${buildLabel(currentBuild)} → ${buildLabel(build)}`,
+                   `Rolled back to build ${buildLabel(build)} of ${v.version} (was ${buildLabel(currentBuild)})`, v.version, build);
+        }
       }
-      if (v.version === current) {
-        $("build").textContent = v.build || "local";
+      if (v.version === current && build === currentBuild) {
+        $("build").textContent = buildLabel(build);
         $("env").textContent = env;
         const ribbon = $("ribbon");
         ribbon.classList.toggle("bad", v.healthy === false);
         ribbon.firstChild.textContent = v.healthy === false ? `${env.toUpperCase()} · UNHEALTHY RELEASE` : env.toUpperCase();
-        $("ribbon-sub").textContent = `v${v.version} · ${v.build || "local build"}`;
+        $("ribbon-sub").textContent = `v${v.version} · build ${buildLabel(build)}`;
       }
       $("version").textContent = current;
-      renderPods(pods, v.hostname, current);
+      renderPods(pods, v.hostname, current, currentBuild);
     } catch (e) {
       if (!down) { logEvent("Connection lost: the app is restarting or redeploying"); down = true; }
       $("status").classList.add("down");
@@ -100,7 +120,7 @@ export function startReleaseStrip(onRelease) {
   setInterval(poll, 1000);
 }
 
-function renderPods(pods, hit, current) {
+function renderPods(pods, hit, current, currentBuild) {
   const now = Date.now();
   for (const [name, p] of pods) if (now - p.seen > 20000) pods.delete(name);
   const ul = $("pods");
@@ -108,12 +128,13 @@ function renderPods(pods, hit, current) {
   for (const [name, p] of [...pods].sort()) {
     const li = document.createElement("li");
     if (name === hit) li.className = "hit";
-    if (p.version !== current) li.classList.add("old");
+    if (p.version !== current || p.build !== currentBuild) li.classList.add("old");
     if (p.healthy === false) li.classList.add("sick");
     li.innerHTML = `<span class="chip"></span><span class="name"></span><span class="ver"></span>`;
     li.querySelector(".chip").style.background = podColor(name);
     li.querySelector(".name").textContent = name;
-    li.querySelector(".ver").textContent = p.healthy === false ? `${p.version} ✕` : p.version;
+    const ver = `${p.version} ${buildLabel(p.build)}`;
+    li.querySelector(".ver").textContent = p.healthy === false ? `${ver} ✕` : ver;
     ul.appendChild(li);
   }
 }

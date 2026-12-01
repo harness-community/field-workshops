@@ -11,7 +11,7 @@ if not sda.policy_set_enabled():
 
 pid = sda.find_pipeline()
 if not pid or not sda.has_approval_before_deploy(sda.pipeline_dict(pid)):
-    sda.fail("パイプラインがまだ承認なしでデプロイしています。Deploy ステージの先頭に Harness Approval ステップを "
+    sda.fail("パイプラインがまだ承認なしでデプロイしています。Build ステージと Deploy ステージの間に Approval ステージを "
              "追加するよう、エージェントに依頼してください。")
 
 try:
