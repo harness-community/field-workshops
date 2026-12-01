@@ -509,18 +509,23 @@ def code_blob_sha(path, ref="main"):
     return (r.json() or {}).get("sha") if r is not None and r.status_code == 200 else None
 
 
-def commit_file(path, text, message, branch="main", new_branch=None):
-    """Commit one file. With new_branch, the commit starts that branch from `branch`."""
+def commit_files(files, message, branch="main", new_branch=None):
+    """Commit {path: text} in one commit. With new_branch, the commit starts that branch from `branch`."""
     body = {
         "title": message,
         "message": "",
         "branch": branch,
         "actions": [{"action": "UPDATE", "path": path, "payload": text,
-                     "sha": code_blob_sha(path, branch)}],
+                     "sha": code_blob_sha(path, branch)} for path, text in files.items()],
     }
     if new_branch:
         body["new_branch"] = new_branch
-    return must(code("POST", "/commits", params=scope(), json=body), f"Committing {path}")
+    return must(code("POST", "/commits", params=scope(), json=body), f"Committing {', '.join(files)}")
+
+
+def commit_file(path, text, message, branch="main", new_branch=None):
+    """Commit one file. With new_branch, the commit starts that branch from `branch`."""
+    return commit_files({path: text}, message, branch=branch, new_branch=new_branch)
 
 
 def pull_requests(state="merged"):
