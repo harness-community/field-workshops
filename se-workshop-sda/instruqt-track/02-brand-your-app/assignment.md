@@ -10,11 +10,13 @@ tabs:
   title: Harness
   type: browser
   hostname: harness
-- title: Editor
+- id: vhizjldvwoye
+  title: Editor
   type: code
   hostname: sandbox
   path: /root/sda-showcase
-- title: Commit
+- id: 1xzkrdms0cp2
+  title: Commit
   type: service
   hostname: sandbox
   port: 8020
