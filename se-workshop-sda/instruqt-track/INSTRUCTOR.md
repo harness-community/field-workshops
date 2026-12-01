@@ -30,7 +30,7 @@ because the agent is nondeterministic).
 | 1:44 | Governance: policy as code checks every change, whoever made it | Show 2 | — |
 | 1:46 | Policy blocks the run; view the rule; agent adds an approval; approve; ship | Do 10 | 5 |
 | 1:56 | Wrap: what you built, the outer loop (safe release, auto rollback, policy on every change), the audit trail, how it maps to your team, next steps | Show 4 | — |
-| — | Bonus: explain, audit, extend | Do | Bonus |
+| — | Bonus: explain, audit, extend, ship on every commit | Do | Bonus |
 
 **Running behind at 1:20?** In Lab 4, skip the good release and go straight to the bad one.
 **Way behind?** Have stragglers click **Skip**; every solve leaves them exactly where the next
@@ -74,6 +74,13 @@ These were not verifiable from outside the UI. Fix the assignment wording for an
       feedback suggests "Project Settings → Audit Trail" may not match the UI.
 - [ ] **Approval button**: the approver is the person who ran the pipeline
       (`disallowPipelineExecutor: false` in the solve template).
+- [ ] **Editor and Commit tabs** (Labs 1 and 4, bonus): save in the Editor, commit to a branch and
+      to `main` from the Commit tab, and see the commit in Harness Code. Paste an emoji too.
+- [ ] **Canary in the pod strip** (Lab 4): on the bad release, the canary pod shows up in the
+      **Your App** strip marked ✕, then the page announces the rollback.
+- [ ] **Agent creates a trigger** (bonus): the "Ship on commit" prompt gives a Harness Code push
+      trigger on `main` with a `showcase.yaml` changed-files condition, and a commit from the
+      Commit tab starts a run.
 
 ### Customer network pre-flight (send 1 week ahead)
 
@@ -117,12 +124,17 @@ SSO with the credentials on the **Lab Credentials** tab, then select the project
 assignment. **Stuck:** credentials tab blank → wait 30 s and refresh it; it's written by setup.
 
 ### Lab 1: Brand your app
-Students edit `showcase.yaml` on a branch, open a PR, use the AI summary, and squash-merge.
+Students edit `showcase.yaml` in the **Editor** tab (Instruqt's code editor, on
+`/root/sda-showcase` on the VM), commit it to a branch from the **Commit** tab, then open a PR in
+Harness Code, use the AI summary, and squash-merge. The two tabs stand in for an IDE and
+`git push`, and keep the Harness tab on the pipeline in later labs.
 **Check:** main differs from the seed, the file is valid (same rules as the app's Go
 validation), and a merged PR exists.
-**Common miss:** an unquoted `accent: #D7282F`. YAML reads it as a comment, and Check says so.
-**Emoji:** the browser editor can't type emoji, so `emoji` takes a standard name (`fire`, `tada`,
-`chart`; the full list is `internal/brand/emoji.json`). Check flags a name the app doesn't know.
+**Common miss:** an unquoted `accent: #D7282F`. YAML reads it as a comment. The Commit tab
+refuses to commit it, and Check says so too.
+**Emoji:** paste one, or use a standard name (`fire`, `tada`, `chart`; the full list is
+`internal/brand/emoji.json`). The Harness Code web editor drops pasted emoji (CODE-6924), which is
+one reason the lab edits in the Editor tab.
 **Talk track:** the AI summary is the first agent touchpoint: it writes the PR description for you.
 
 ### Lab 2: Build with the agent
@@ -139,14 +151,20 @@ are in the repo under `deploy/`; the image and pull secret come from `<+artifact
 and HAR pull credentials are generated per run.
 **Check:** `showcase`, `dev`, `k8s_dev` exist; a Deployment stage succeeded; the app's
 `/health` returns 200 on the VM's NodePort (30080).
-**Talk track:** point at the pod strip at the bottom of the app; the next lab uses it.
+**Talk track:** point at the pod strip at the bottom of the app; the next lab uses it. **Build #**
+is `<+pipeline.sequenceId>`, the image tag, so a rerun without a version bump still shows as a
+new build.
 
 ### Lab 4: Ship safely
 The agent converts Deploy to canary: canary deploy (1 pod) → health check → canary delete →
 rolling deploy → health check; rollback is canary delete + rolling rollback. Students ship a
 good release, then `release.healthy: false`. That build's `/health` returns 503 while `/ready`
 stays 200, so pods go Ready and the health check (20 calls through the Service) fails in
-seconds. The stage rolls back; only the canary ever ran the bad version.
+seconds. The stage rolls back; only the canary ever ran the bad version. Students edit and commit
+in the Editor and Commit tabs, so the Harness tab stays on the run. In **Your App**, the canary pod
+(`showcase-canary-…`) appears in the strip marked ✕ and the page briefly picks up 1.3.0, then
+announces the rollback. **Release history** on the page keeps the record for anyone who was on
+another tab.
 **Check:** the pipeline has a canary, one green canary run, one rolled-back run, and a healthy
 app. **Skip** ships 1.2.0 and the bad 1.3.0 (two pipeline runs, about 10 minutes); Lab 5's setup
 fixes main forward.
@@ -155,12 +173,16 @@ fixes main forward.
 Setup switches on the `guardrails` policy set (policy `deploy_needs_approval`: every Deployment
 stage needs a prior Approval stage or a Harness Approval step) and, if main still has
 `healthy: false`, fixes it forward. The first run is denied. The agent adds an "Approve release"
-step; the student runs, approves, and ships. Students **view** the policy (Project Settings →
+Approval stage between Build and Deploy (a stage, not a step, so the gate has its own shape in
+the pipeline view, as in other Harness demos); the student runs, approves, and ships. Students **view** the policy (Project Settings →
 Policies) but never write Rego: this is an intro workshop with a mixed audience.
 **Check:** policy set on, approval before deploy, and a green run since the lab started.
 
 ### Bonus
-Audit trail, "explain this run", and extend prompts. No Check.
+Audit trail, "explain this run", and extend prompts, then **Ship on commit**: the agent adds a
+push trigger on `main` for changes to `showcase.yaml`, and a commit from the Commit tab ships
+through the same approval, canary and health checks. It's only in the bonus because in the core
+labs a trigger would double every "commit, then click Run" and every Skip. No Check.
 
 ---
 
@@ -177,7 +199,9 @@ Audit trail, "explain this run", and extend prompts. No Check.
 | Health check shows `HTTP 000`, and the "Checking …" line names a delegate other than `<project>-delegate` (for example the account-level `chaos-delegate`) | The step ran on a delegate outside this sandbox, which can't resolve its k3s DNS. Each lab's setup pins the pipeline to `<project>-delegate`, but the agent may have removed that line | Ask the agent to set the pipeline's delegate selector to `<project>-delegate`, then rerun. Or Skip |
 | Rolling deploy fails: `spec.selector ... field is immutable` | Someone removed `harness.io/track: stable` from `deploy/manifests/deployment.yaml` (it's there so the switch from rolling to canary works) | Put the label back, or delete the `showcase` Deployment in the namespace and rerun |
 | App flaps between healthy and 503 after a rollback | The agent's canary has no Canary Delete in its rollback steps, so the bad canary pod stays behind the Service | Ask the agent to add Canary Delete to the rollback steps, then rerun |
-| Lab 5 run never asks for approval | Approval step not in the Deploy stage | Ask the agent again, or Skip |
+| Lab 5 run never asks for approval | No Approval stage before Deploy | Ask the agent again, or Skip |
+| Commit tab says showcase.yaml "was changed outside this panel" | Skip, a lab setup or the Harness Code web editor changed the file on `main` | Click **Get the latest from main**, reopen the file in the Editor tab, and make the change again |
+| Commit tab blank or a proxy error | The panel service isn't running | On the VM: `systemctl restart sda-commit-panel` (logs: `journalctl -u sda-commit-panel`). Meanwhile, edit in the Harness Code web editor |
 | Any lab hopelessly stuck | — | Skip. Every solve is idempotent and leaves the next lab's start state |
 
 ---
@@ -188,6 +212,9 @@ Track setup (`track_scripts/setup-sandbox`): Keycloak user, Harness project, a n
 delegate on the VM's k3s, then `tofu apply` of `assets/terraform/sda-workshop/`:
 
 - Harness Code repo `sda-showcase` (seeded by git push from `assets/app/`)
+- The Commit tab: `commit_panel.py` as the `sda-commit-panel` systemd service on port 8020, with
+  main's `showcase.yaml` copied to `/root/sda-showcase` for the Editor tab. Lab setups and Skips
+  that change `main` copy it again
 - HAR registry (identifier = project), service account `har_robot` + token secret, Docker
   connector `har`
 - Kubernetes connector `workshop_k8s` (inherits from the delegate)

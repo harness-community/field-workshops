@@ -11,8 +11,8 @@ if not sda.policy_set_enabled():
 
 pid = sda.find_pipeline()
 if not pid or not sda.has_approval_before_deploy(sda.pipeline_dict(pid)):
-    sda.fail("Your pipeline still deploys without an approval. Ask the agent to add a Harness Approval step "
-             "at the start of the Deploy stage.")
+    sda.fail("Your pipeline still deploys without an approval. Ask the agent to add an Approval stage "
+             "between the Build and Deploy stages.")
 
 try:
     since = int(open(f"{sda.SDA_DIR}/guardrails_started_ms").read())

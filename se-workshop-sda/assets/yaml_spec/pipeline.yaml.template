@@ -1,7 +1,7 @@
 {#- The canonical end state of the showcase pipeline after each lab, used by Skip.
     Context: org_id, project_id, and
       deploy:   "none" (Lab 2), "rolling" (Lab 3), "canary" (Labs 4-5)
-      approval: true to add a Harness Approval step before deploying (Lab 5) -#}
+      approval: true to add an Approval stage between Build and Deploy (Lab 5) -#}
 {%- set deploy = deploy | default("none") -%}
 {%- macro smoke_spec() %}
                     shell: Bash
@@ -87,6 +87,30 @@ pipeline:
                     repo: <+variable.image_repo>
                     tags:
                       - <+pipeline.sequenceId>
+{%- if approval %}
+    - stage:
+        name: Approve release
+        identifier: Approve_release
+        type: Approval
+        spec:
+          execution:
+            steps:
+              - step:
+                  type: HarnessApproval
+                  name: Approval
+                  identifier: Approval
+                  timeout: 1h
+                  spec:
+                    approvalMessage: Build <+pipeline.sequenceId> of showcase is ready for dev. Approve the release?
+                    includePipelineExecutionHistory: true
+                    isAutoRejectEnabled: false
+                    approvers:
+                      userGroups:
+                        - _project_all_users
+                      minimumCount: 1
+                      disallowPipelineExecutor: false
+                    approverInputs: []
+{%- endif %}
 {%- if deploy != "none" %}
     - stage:
         name: Deploy
@@ -103,23 +127,6 @@ pipeline:
               - identifier: k8s_dev
           execution:
             steps:
-{%- if approval %}
-              - step:
-                  type: HarnessApproval
-                  name: Approve release
-                  identifier: Approve_release
-                  timeout: 1h
-                  spec:
-                    approvalMessage: Release <+pipeline.sequenceId> of showcase to dev. Approve?
-                    includePipelineExecutionHistory: true
-                    isAutoRejectEnabled: false
-                    approvers:
-                      userGroups:
-                        - _project_all_users
-                      minimumCount: 1
-                      disallowPipelineExecutor: false
-                    approverInputs: []
-{%- endif %}
 {%- if deploy == "canary" %}
               - step:
                   type: K8sCanaryDeploy

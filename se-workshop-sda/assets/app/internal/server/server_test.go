@@ -79,3 +79,18 @@ func TestStaticAndUnknownPaths(t *testing.T) {
 		t.Fatalf("GET /nope = %d, want 404", w.Code)
 	}
 }
+
+// The page polls /version to show which pods are answering. Each poll must open a new
+// connection, or a Service keeps sending it to the same pod and the canary never shows.
+func TestVersionClosesConnection(t *testing.T) {
+	srv := httptest.NewServer(New(config(t, "name: x\naccent: \"#112233\"\nsymbols: [USDJPY]\n"), web))
+	defer srv.Close()
+	resp, err := http.Get(srv.URL + "/version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if !resp.Close {
+		t.Fatal("GET /version kept the connection open; it should send Connection: close")
+	}
+}

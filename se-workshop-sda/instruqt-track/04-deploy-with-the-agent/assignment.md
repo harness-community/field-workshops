@@ -104,7 +104,9 @@ Kubernetes. If the page is blank, give it a few seconds and click the refresh ic
 
 > [!NOTE]
 > Look at the strip along the bottom of the page: it shows which pods are answering and what
-> version each one runs. Keep it in mind for the next lab.
+> version each one runs. Keep it in mind for the next lab. **Build #** is the pipeline run that
+> built the image (its tag is `<+pipeline.sequenceId>`), so a rerun shows up even when you
+> didn't bump `version`.
 
 <!-- yaml-backup:start -->
 <details>

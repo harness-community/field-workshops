@@ -37,7 +37,7 @@ h2.cyan { color: cyan; }
 <hr class="cyan">
 <br>
 
-アウターループの最後の要素は **ガバナンス** です。つまり、すべての変更に例外なく毎回適用されるルールです。自律的にビルドとリリースを行うエージェントには、うまく言いくるめて回避することのできないガードレールが必要です。プラットフォームチームが、あなたのプロジェクトに対して「**すべてのデプロイには承認ステップが必要**」というポリシーを有効にしました。このポリシーは、人が書いたものかエージェントが書いたものかにかかわらず、すべてのパイプラインに適用されます。
+アウターループの最後の要素は **ガバナンス** です。つまり、すべての変更に例外なく毎回適用されるルールです。自律的にビルドとリリースを行うエージェントには、うまく言いくるめて回避することのできないガードレールが必要です。プラットフォームチームが、あなたのプロジェクトに対して「**すべてのデプロイには、事前に人による承認が必要**」というポリシーを有効にしました。このポリシーは、人が書いたものかエージェントが書いたものかにかかわらず、すべてのパイプラインに適用されます。
 
 ブロックされる
 ===
@@ -61,24 +61,24 @@ h2.cyan { color: cyan; }
 2) 次のプロンプトをコピーします:
 
 ```
-showcase パイプラインで、Deploy ステージの最初のステップとして "Approve release" という名前の Harness Approval ステップを追加してください。承認者はユーザーグループ All Project Users、最低承認数は 1 とし、パイプラインを実行したユーザー自身も承認できるようにしてください。タイムアウトは 1 時間にしてください。
+showcase パイプラインで、Build ステージと Deploy ステージの間に "Approve release" という名前の Approval ステージを追加してください。そのステージには "Approval" という名前の Harness Approval ステップを 1 つ追加します。承認者はユーザーグループ All Project Users、最低承認数は 1 とし、パイプラインを実行したユーザー自身も承認できるようにしてください。タイムアウトは 1 時間にしてください。
 ```
 
 <details>
 <summary>英語のプロンプト（エージェントの応答がうまくいかない場合）</summary>
 
 ```
-In the showcase pipeline, add a Harness Approval step named "Approve release" as the first step of the Deploy stage. The approvers are the user group All Project Users, with a minimum of 1 approval, and the person who ran the pipeline may approve. Time out after 1 hour.
+In the showcase pipeline, add an Approval stage named "Approve release" between the Build and Deploy stages. Give it one Harness Approval step named "Approval". The approvers are the user group All Project Users, with a minimum of 1 approval, and the person who ran the pipeline may approve. Time out after 1 hour.
 ```
 </details>
 
-3) 内容を確認して受け入れます
+3) 内容を確認して受け入れます。パイプラインは **Build** → **Approve release** → **Deploy** の順になります。承認ステージはパイプラインビューで独自の形で表示されるので、どこに承認ゲートがあるかが一目でわかります
 
 リリースを承認する
 ===
 
 1) パイプラインを実行します。今回はポリシーのチェックを通過します
-2) 実行が **Approve release** で一時停止したら、**Approve** をクリックします
+2) 実行が **Approve release** ステージで一時停止したら、**Approve** をクリックします
 3) 前回と同様にカナリアデプロイが展開されます。**あなたのアプリ** タブを確認してください
 
 > [!NOTE]
@@ -88,7 +88,7 @@ In the showcase pipeline, add a Harness Approval step named "Approve release" as
 <details>
 <summary>エージェントでうまくいかない場合: バックアップのパイプライン YAML を使用</summary>
 
-何度か試してもエージェントが承認ステップを追加できない場合は、**Pipelines** → **showcase** を開き、上部で **Visual** から **YAML** に切り替えます。読み取り専用になっている場合は **Edit YAML** をクリックし、内容をすべて下の YAML に置き換えて **Save** をクリックします。その後、中断したところからラボを再開してください。
+何度か試してもエージェントが承認を追加できない場合は、**Pipelines** → **showcase** を開き、上部で **Visual** から **YAML** に切り替えます。読み取り専用になっている場合は **Edit YAML** をクリックし、内容をすべて下の YAML に置き換えて **Save** をクリックします。その後、中断したところからラボを再開してください。
 
 ```yaml
 pipeline:
@@ -141,6 +141,28 @@ pipeline:
                     tags:
                       - <+pipeline.sequenceId>
     - stage:
+        name: Approve release
+        identifier: Approve_release
+        type: Approval
+        spec:
+          execution:
+            steps:
+              - step:
+                  type: HarnessApproval
+                  name: Approval
+                  identifier: Approval
+                  timeout: 1h
+                  spec:
+                    approvalMessage: Build <+pipeline.sequenceId> of showcase is ready for dev. Approve the release?
+                    includePipelineExecutionHistory: true
+                    isAutoRejectEnabled: false
+                    approvers:
+                      userGroups:
+                        - _project_all_users
+                      minimumCount: 1
+                      disallowPipelineExecutor: false
+                    approverInputs: []
+    - stage:
         name: Deploy
         identifier: Deploy
         type: Deployment
@@ -155,21 +177,6 @@ pipeline:
               - identifier: k8s_dev
           execution:
             steps:
-              - step:
-                  type: HarnessApproval
-                  name: Approve release
-                  identifier: Approve_release
-                  timeout: 1h
-                  spec:
-                    approvalMessage: Release <+pipeline.sequenceId> of showcase to dev. Approve?
-                    includePipelineExecutionHistory: true
-                    isAutoRejectEnabled: false
-                    approvers:
-                      userGroups:
-                        - _project_all_users
-                      minimumCount: 1
-                      disallowPipelineExecutor: false
-                    approverInputs: []
               - step:
                   type: K8sCanaryDeploy
                   name: Canary deploy

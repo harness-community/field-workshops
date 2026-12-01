@@ -40,8 +40,8 @@ h2.cyan { color: cyan; }
 
 The last part of the outer loop is **governance**: rules that apply to every change, every time.
 An agent that builds and ships on its own needs guardrails it can't talk its way around. Your
-platform team has just switched on a policy for your project: **every deployment needs an approval
-step.** It applies to every pipeline, whether a person or the agent wrote it.
+platform team has just switched on a policy for your project: **every deployment needs a human
+approval first.** It applies to every pipeline, whether a person or the agent wrote it.
 
 Get blocked
 ===
@@ -68,16 +68,17 @@ Make it compliant
 2) Copy this prompt:
 
 ```
-In the showcase pipeline, add a Harness Approval step named "Approve release" as the first step of the Deploy stage. The approvers are the user group All Project Users, with a minimum of 1 approval, and the person who ran the pipeline may approve. Time out after 1 hour.
+In the showcase pipeline, add an Approval stage named "Approve release" between the Build and Deploy stages. Give it one Harness Approval step named "Approval". The approvers are the user group All Project Users, with a minimum of 1 approval, and the person who ran the pipeline may approve. Time out after 1 hour.
 ```
 
-3) Review and accept
+3) Review and accept. The pipeline now reads **Build** → **Approve release** → **Deploy**, and the
+   approval stage has its own shape in the pipeline view, so anyone can see where the gate is
 
 Approve your release
 ===
 
 1) Run the pipeline. This time the policy passes
-2) When the run pauses at **Approve release**, click **Approve**
+2) When the run pauses at the **Approve release** stage, click **Approve**
 3) The canary rolls out as before. Check the **Your App** tab
 
 > [!NOTE]
@@ -142,6 +143,28 @@ pipeline:
                     tags:
                       - <+pipeline.sequenceId>
     - stage:
+        name: Approve release
+        identifier: Approve_release
+        type: Approval
+        spec:
+          execution:
+            steps:
+              - step:
+                  type: HarnessApproval
+                  name: Approval
+                  identifier: Approval
+                  timeout: 1h
+                  spec:
+                    approvalMessage: Build <+pipeline.sequenceId> of showcase is ready for dev. Approve the release?
+                    includePipelineExecutionHistory: true
+                    isAutoRejectEnabled: false
+                    approvers:
+                      userGroups:
+                        - _project_all_users
+                      minimumCount: 1
+                      disallowPipelineExecutor: false
+                    approverInputs: []
+    - stage:
         name: Deploy
         identifier: Deploy
         type: Deployment
@@ -156,21 +179,6 @@ pipeline:
               - identifier: k8s_dev
           execution:
             steps:
-              - step:
-                  type: HarnessApproval
-                  name: Approve release
-                  identifier: Approve_release
-                  timeout: 1h
-                  spec:
-                    approvalMessage: Release <+pipeline.sequenceId> of showcase to dev. Approve?
-                    includePipelineExecutionHistory: true
-                    isAutoRejectEnabled: false
-                    approvers:
-                      userGroups:
-                        - _project_all_users
-                      minimumCount: 1
-                      disallowPipelineExecutor: false
-                    approverInputs: []
               - step:
                   type: K8sCanaryDeploy
                   name: Canary deploy
