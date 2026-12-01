@@ -43,46 +43,46 @@ lab expects.
 ### Day-0 checks (do these in a play session, as the temp user, not as an admin)
 
 These were not verifiable from outside the UI. Fix the assignment wording for any that differ.
+All passed in a full run-through on 2026-12-01. Rerun them before a delivery if the track, the
+agent or the account has changed since.
 
 - [x] **Where the agent lives.** It's the floating **Ask AI** button at the bottom right, not
       the **AI Agents** item in the left nav. Assignments say "Click **Ask AI**" and "start a **new chat**".
-- [ ] **Temp users can use the agent**, and its proposals are accepted with an Accept button.
-- [ ] **The agent creates entities from chat**: pipeline, Service, Environment, Infrastructure,
+- [x] **Temp users can use the agent**, and its proposals are accepted with an Accept button.
+- [x] **The agent creates entities from chat**: pipeline, Service, Environment, Infrastructure,
       and it keeps the pinned names and identifiers. Run each lab's prompt **3 times**; rewrite
       any prompt that fails more than once. Fallback if entity creation fails: pre-create
       Service/Env/Infra in track setup (the solve's `upsert_entity` calls already do this) and
       have the agent author only the pipeline.
-- [ ] **Analyze Error** appears on a failed CI step (Lab 2) and on a failed Shell Script step
+- [x] **Analyze Error** appears on a failed CI step (Lab 2) and on a failed Shell Script step
       (Lab 4).
-- [ ] **PR AI summary**: the AI button (a ⚡ lightning bolt) in the pull request description box (Lab 1).
-- [ ] **Harness Cloud CI** builds run in this account, without quota or credit errors.
-- [ ] **HAR URL on prod-1.** Setup derives the host from the registry's `url` field. Confirm
+- [x] **PR AI summary**: the AI button (a ⚡ lightning bolt) in the pull request description box (Lab 1).
+- [x] **Harness Cloud CI** builds run in this account, without quota or credit errors.
+- [x] **HAR URL on prod-1.** Setup derives the host from the registry's `url` field. Confirm
       the `IMAGE_PATH` shown in Lab 3's service prompt looks right, and that Lab 2's Check finds
       tags.
-- [ ] **Instruqt-Var renders inside code blocks** (Lab 3's service prompt).
-- [ ] **Backup pipeline YAML** (the "Agent stuck?" block in Labs 2–5): the org and project
+- [x] **Instruqt-Var renders inside code blocks** (Lab 3's service prompt).
+- [x] **Backup pipeline YAML** (the "Agent stuck?" block in Labs 2–5): the org and project
       IDs are filled in, the copy button works inside the collapsed block, and pasting it into
       the pipeline's YAML view and saving gives a pipeline that passes the lab's Check. Try it
       in at least one lab. The blocks are generated from `pipeline.yaml.template`: after
       changing the template, re-run `uv run --with jinja2 tools/sda_yaml_backups.py` from the
       repo root.
-- [ ] **Policy-blocked run** shows the `deploy_needs_approval` message where Lab 5 says it does.
-- [ ] **Policies path**: a temp user finds **Deploys need an approval** under **Project Settings** →
+- [x] **Policy-blocked run** shows the `deploy_needs_approval` message where Lab 5 says it does.
+- [x] **Policies path**: a temp user finds **Deploys need an approval** under **Project Settings** →
       **Policies** (Lab 5) and can open it read-only.
-- [ ] **Audit Trail path**: a temp user (project admin, not account admin) can open
+- [x] **Audit Trail path**: a temp user (project admin, not account admin) can open
       **Account Settings** → **Security and Governance** → **Audit Trail** (the bonus), and the
       agent's changes show as made by that user. Don't send them to the project filter: it fails
-      with "Missing permission core_audit_view", because that permission exists only at org and
-      account scope. If the whole page shows that error, cut the step and show the trail
-      yourself in the wrap
-- [ ] **Approval button**: the approver is the person who ran the pipeline
+      with "Missing permission core_audit_view", which exists only at org and account scope
+- [x] **Approval button**: the approver is the person who ran the pipeline
       (`disallowPipelineExecutor: false` in the solve template).
-- [ ] **Editor and Commit tabs** (Labs 1, 2 and 4, bonus): save in the Editor, commit to a branch and
+- [x] **Editor and Commit tabs** (Labs 1, 2 and 4, bonus): save in the Editor, commit to a branch and
       to `main` from the Commit tab, and see the commit in Harness Code. Paste an emoji too. In Lab 2,
       the Commit tab shows only the `market.go` fix, not `showcase.yaml`.
-- [ ] **Canary in the pod strip** (Lab 4): on the bad release, the canary pod shows up in the
+- [x] **Canary in the pod strip** (Lab 4): on the bad release, the canary pod shows up in the
       **Your App** strip marked ✕, then the page announces the rollback.
-- [ ] **Agent creates a trigger** (bonus): the "Ship on commit" prompt gives a Harness Code push
+- [x] **Agent creates a trigger** (bonus): the "Ship on commit" prompt gives a Harness Code push
       trigger on `main` with a `showcase.yaml` changed-files condition, and a commit from the
       Commit tab starts a run.
 
