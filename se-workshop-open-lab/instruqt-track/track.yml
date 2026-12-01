@@ -1,7 +1,8 @@
 slug: se-workshop-open-lab
-title: 'Harness Open Lab'
-teaser: Four hours in your own Harness project, with a Kubernetes cluster and four apps
-  ready to build and deploy. No script; do whatever you like.
+id: 7yv27y2c9r08
+title: Harness Open Lab
+teaser: Four hours in your own Harness project, with a Kubernetes cluster and four
+  apps ready to build and deploy. No script; do whatever you like.
 description: |2-
 
   ![](https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/assets/images/harness_white-logo.png)
@@ -20,20 +21,19 @@ description: |2-
   There are no pipelines, services or environments yet. Building them is up to you.
 icon: https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/assets/modules/harness.png
 tags:
-- open-lab
-- sandbox
+- k3s
+- opa
+- cd
 - workshop
 - ci
-- cd
 - har
-- opa
-- k3s
+- sandbox
+- open-lab
 - kubernetes
 owner: harness-se
 developers:
 - sean.carolan@harness.io
 show_timer: true
-skipping_enabled: false
 idle_timeout: 3600
 timelimit: 14400
 lab_config:
@@ -44,4 +44,5 @@ lab_config:
   override_challenge_layout: false
   hideStopButton: false
   default_layout_sidebar_size: 25
+checksum: "2856785729749601997"
 enhanced_loading: false

@@ -1,5 +1,6 @@
 ---
 slug: open-lab
+id: cb05qxeayjlu
 type: challenge
 title: "\U0001F9EA Open Lab"
 teaser: Your own Harness project, cluster and apps. No script; do stuff with Harness.
@@ -18,31 +19,38 @@ notes:
     apps to build and ship: a Go web app, DOOM, Lemmings and a Java service</li>\n
     \ </ul>\n  <p><strong>Your sandbox takes a few minutes to set up. Hang tight.</strong></p>\n</div>"
 tabs:
-- title: Harness
+- id: 1dwvvorlfhnq
+  title: Harness
   type: browser
   hostname: harness
-- title: Lab Credentials
+- id: hvplqpiujuaz
+  title: Lab Credentials
   type: service
   hostname: sandbox
   path: /credential_tab.html
   port: 8000
-- title: Showcase
+- id: 4pympak2j3uz
+  title: Showcase
   type: service
   hostname: sandbox
   port: 30080
-- title: DOOM
+- id: x8qvh66jb8my
+  title: DOOM
   type: service
   hostname: sandbox
   port: 30666
-- title: Lemmings
+- id: p9irxdex0f9x
+  title: Lemmings
   type: service
   hostname: sandbox
   port: 30667
-- title: Java Demo
+- id: xz9curz0tz1p
+  title: Java Demo
   type: service
   hostname: sandbox
   port: 30081
-- title: Harness (new window)
+- id: wusahncawo4v
+  title: Harness (new window)
   type: website
   url: https://app.harness.io/ng/account/UL037itkT6SA3IDdIIXWcQ/main-dashboard
   new_window: true
