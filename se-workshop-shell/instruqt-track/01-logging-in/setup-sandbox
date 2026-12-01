@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 # Standard imports
-# None
+import os
 
 # Third-party imports
 # None
@@ -33,7 +33,10 @@ from pyharnessworkshop import utils
 # ]
 #################################### DO NOT MODIFY THIS SCRIPT ####################################
 # REQUIRED VARIABLES LIST
-OUTPUT_HTML = "/opt/harness/misc/credential_tab.html"
+# The page gets a folder of its own: http.server publishes everything in its directory, and
+# /opt/harness/misc holds kubeconfigs, the rendered delegate manifest (with its token) and setup logs.
+OUTPUT_HTML = "/opt/harness/www/credential_tab.html"
+os.makedirs(os.path.dirname(OUTPUT_HTML), exist_ok=True)
 USER_EMAIL = utils.instruqt.get_agent_variable("HARNESS_USER")
 USER_PWD = utils.instruqt.get_agent_variable("HARNESS_PWD")
 DEFAULT_CREDENTIALS = [
@@ -72,7 +75,7 @@ After=network.target
 [Service]
 Type=simple
 User=harness
-WorkingDirectory=/opt/harness/misc/
+WorkingDirectory=/opt/harness/www/
 ExecStart=/usr/bin/python3 -m http.server 8000
 Restart=on-failure
 
