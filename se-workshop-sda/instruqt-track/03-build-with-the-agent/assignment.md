@@ -10,6 +10,16 @@ tabs:
   title: Harness
   type: browser
   hostname: harness
+- id: fuiui4msgydn
+  title: Editor
+  type: code
+  hostname: sandbox
+  path: /root/sda-showcase
+- id: gsunxz0yqcqm
+  title: Commit
+  type: service
+  hostname: sandbox
+  port: 8020
 - id: sa3koh4fuyfb
   title: Lab Credentials
   type: service
@@ -82,7 +92,8 @@ Find the bug
 1) Click the failed **Unit tests** step and read the test output: which test failed, what did it
    expect, and what did it get?
 2) Click **Analyze Error** for a second opinion. AI reads the log and the code
-3) Open `internal/market/market.go` and find the line that explains the failure
+3) In the **Editor** tab, open `internal/market/market.go` and find the line that explains the
+   failure
 
 <details>
 <summary>Stuck? Click for the answer</summary>
@@ -95,11 +106,11 @@ The test expects yen pairs such as `USDJPY` to be quoted to 2 decimal places. In
 Fix it and go green
 ===
 
-1) Go to **Code Repository** → **sda-showcase** → `internal/market/market.go`, then click **Edit**
-2) Fix the bug
-3) Click **Commit changes** and commit straight to `main`
-4) Run the **showcase** pipeline again. Tests pass, the image builds, and it's pushed to your registry
-5) Open **Artifact Registries** in the left navigation and find the `sda-showcase` image, tagged with your run number
+1) Fix the bug in the **Editor** tab and save the file (⌘S on a Mac, Ctrl+S elsewhere)
+2) In the **Commit** tab, check that the change shown is your fix, choose **Straight to main**, and
+   click **Commit**
+3) Run the **showcase** pipeline again. Tests pass, the image builds, and it's pushed to your registry
+4) Open **Artifact Registries** in the left navigation and find the `sda-showcase` image, tagged with your run number
 
 > [!NOTE]
 > **What just happened:** the agent wrote the pipeline, and AI helped you diagnose the failure.
