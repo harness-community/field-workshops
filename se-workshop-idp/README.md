@@ -28,8 +28,8 @@ In this lab, participants will explore Harness Cloud Developer Environments (Bet
 
 ## Additional Resources
 This workshop leverages the code repos found here:
-- [idp-workshop](https://github.com/jtitra/idp-workshop)
-- [haikus](https://github.com/jtitra/haikus)
+- [idp-workshop](https://github.com/harness-community/idp-workshop)
+- [haikus](https://github.com/harness-community/haikus)
 
 For more information on Harness IaCM and its capabilities, please visit the following resources:
 - [Harness Developer Hub - IDP](https://developer.harness.io/docs/internal-developer-portal/)
@@ -39,5 +39,5 @@ For more information on Harness IaCM and its capabilities, please visit the foll
 Feel free to fork the repository and submit pull requests. You can also open issues if you find any bugs or have suggestions for improvements.
 
 ## Contact Information
-For questions or support regarding this workshop, please contact [jtitra@harness.io](mailto:jtitra@harness.io).
+For questions or support regarding this workshop, ask in #se-instruqt on Slack or open an issue in this repo.
 

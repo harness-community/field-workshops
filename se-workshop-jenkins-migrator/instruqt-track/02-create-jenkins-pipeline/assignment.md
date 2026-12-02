@@ -175,7 +175,7 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                git(branch: 'master', url: 'https://github.com/anurag-harness/zuul')
+                git(branch: 'master', url: 'https://github.com/harness-community/jenkins-migrator-zuul')
             }
         }
         stage('Download Dependencies') {

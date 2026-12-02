@@ -15,7 +15,7 @@ data:
             <libraryPath>./</libraryPath>
             <scm class="jenkins.plugins.git.GitSCMSource" plugin="git@5.7.0">
               <id>743a1528-5dd2-4f82-8931-6d691a4f198d</id>
-              <remote>https://github.com/jamie-harness/jenkins-shared-library-examples.git</remote>
+              <remote>https://github.com/harness-community/jenkins-shared-library-examples.git</remote>
               <credentialsId></credentialsId>
               <traits>
                 <jenkins.plugins.git.traits.BranchDiscoveryTrait/>

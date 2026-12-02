@@ -8,7 +8,7 @@ description: |2-
   **This track demonstrates how to:**
     - Lab 1 - Create a Jenkins Pipeline
     - Lab 2 - Migrate to Harness
-icon: https://raw.githubusercontent.com/jtitra/flockjay/refs/heads/main/ProductIcons/light/jenkins.svg
+icon: https://raw.githubusercontent.com/harness-community/field-workshops/main/assets/logos/svg/jenkins.svg
 tags: []
 owner: harness-se
 developers:

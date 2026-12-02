@@ -80,7 +80,7 @@ Configure your Gitspace as per the instructions provided below ↓ <br>
 > **Create Gitspace**
 > - Repository Details
 >   - Git Provider: `GitHub Cloud`
->   - Repo URL: <pre>`https://github.com/jtitra/haikus`</pre>
+>   - Repo URL: <pre>`https://github.com/harness-community/haikus`</pre>
 >   - Repo Branch: `main`
 > - IDE: `VS Code Browser` \
 >    ![](https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/se-workshop-idp/assets/images/cde_vs_code_browser.png)
