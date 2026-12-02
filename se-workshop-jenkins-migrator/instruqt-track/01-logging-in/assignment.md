@@ -12,7 +12,7 @@ notes:
 
     Today's workshop will provide you with hands-on experience with:<br>
 
-    <img src="https://raw.githubusercontent.com/jtitra/flockjay/refs/heads/main/ProductIcons/light/jenkins.svg" width="40" style="display: inline; vertical-align: middle;"> **Jenkins Migration Tool**
+    <img src="https://raw.githubusercontent.com/harness-community/field-workshops/main/assets/logos/svg/jenkins.svg" width="40" style="display: inline; vertical-align: middle;"> **Jenkins Migration Tool**
     - Patented Tool to simplify the migration from Jenkins to Harness.
 
     <br>

@@ -160,7 +160,7 @@ Select **Unified View** from the list \
 > **Codebase**
 > 1) Select Git Provider: `Third-party Git provider`
 > 1) Connector: `workshop-github`
-> 1) Repository Name: <pre>`anurag-harness/zuul`</pre>
+> 1) Repository Name: <pre>`harness-community/jenkins-migrator-zuul`</pre>
 > 1) Click **Apply Changes** \
 >    ![](https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/se-workshop-jenkins-migrator/assets/images/harness_configure_codebase.png)
 
