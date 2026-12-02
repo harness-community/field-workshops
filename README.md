@@ -26,7 +26,7 @@ This repo holds two things:
 | Software Delivery Agent (日本語) | [`se-workshop-sda`](se-workshop-sda) | Japanese copy of the SDA workshop | Active, tested nightly |
 | CD Test Drive | [`harness-cd-test-drive`](harness-cd-test-drive) | 20-minute self-serve CD lab | Active, tested nightly |
 | Open Lab | [`se-workshop-open-lab`](se-workshop-open-lab) | 4-hour free play: a ready project, cluster and four apps, no steps | New |
-| IaCM (AWS, GCP, Azure) | [`se-workshop-iacm`](se-workshop-iacm) | Infrastructure as Code Management | Active, tested nightly; Azure is beta |
+| IaCM (AWS, GCP, Azure) | [`se-workshop-iacm`](se-workshop-iacm) | Infrastructure as Code Management | Active, tested nightly |
 | IDP | [`se-workshop-idp`](se-workshop-idp) | Internal Developer Portal | Active, tested nightly (login only) |
 | Chaos Engineering | [`se-workshop-ce`](se-workshop-ce) | Chaos experiments and ChaosGuard | Under maintenance, tested nightly |
 | Jenkins Migrator | [`se-workshop-jenkins-migrator`](se-workshop-jenkins-migrator) | Migrating Jenkins pipelines to Harness | Active, tested nightly (login only) |
@@ -113,7 +113,7 @@ Each track folder maps to one Instruqt track in the `harness-se` organization:
 | `harness-cd-test-drive` | `harness-cd-test-drive/instruqt-track` |
 | `se-workshop-open-lab` | `se-workshop-open-lab/instruqt-track` |
 | `se-workshop-iacm-aws-1-2-aws` | `se-workshop-iacm/instruqt-tracks/aws` |
-| `se-workshop-iacm-aws-1-1` | `se-workshop-iacm/instruqt-tracks/aws-1-1` |
+| `se-workshop-iacm-aws-1-1` | `se-workshop-iacm/instruqt-tracks/aws-1-1` (archived 2026-12-02; use `aws`) |
 | `se-workshop-iacm-gcp` | `se-workshop-iacm/instruqt-tracks/gcp` |
 | `se-workshop-iacm-azure` | `se-workshop-iacm/instruqt-tracks/azure` |
 | `se-workshop-idp` | `se-workshop-idp/instruqt-track` |

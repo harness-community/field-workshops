@@ -1,6 +1,6 @@
 slug: se-workshop-iacm-aws-1-1
 id: iyj2rgemgdvu
-title: Harness IaCM Workshop 1.1 - AWS
+title: '[ARCHIVED] Harness IaCM Workshop 1.1 - AWS'
 description: |2-
 
   ![](https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/assets/images/harness_white-logo.png)
@@ -15,11 +15,13 @@ description: |2-
     - Lab 7 - Cost Estimation and State
     - Lab 8 - PR Triggers and Validation
 icon: https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/assets/modules/iacm.png
-tags: []
+tags:
+- archived
 owner: harness-se
 developers:
 - thomas.kouhsari@harness.io
 - sean.carolan@harness.io
+maintenance: true
 show_timer: true
 idle_timeout: 3600
 timelimit: 10800
@@ -32,5 +34,5 @@ lab_config:
   hideStopButton: false
   default_layout: AssignmentRight
   default_layout_sidebar_size: 25
-checksum: "13615317325028550338"
+checksum: "16316743179560115675"
 enhanced_loading: false

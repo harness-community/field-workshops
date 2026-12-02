@@ -40,7 +40,7 @@ workspace = {
     "identifier": WORKSPACE_ID,
     "name": "demo-workspace",
     "provisioner": "opentofu",
-    "provisioner_version": "1.10.6",
+    "provisioner_version": "1.12.6",
     "provider_connector": "instruqtworkshopconnector",
     # Harness Code Repository in this project, so no repository connector
     "repository": "iacm-repo",
