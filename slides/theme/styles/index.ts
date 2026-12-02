@@ -1,0 +1,10 @@
+// Fonts are bundled, not fetched from Google, so a deck works on locked-down customer networks.
+import '@fontsource/geist/400.css'
+import '@fontsource/geist/500.css'
+import '@fontsource/geist/600.css'
+import '@fontsource/geist/700.css'
+import '@fontsource/geist/800.css'
+import '@fontsource/geist-mono/400.css'
+import '@fontsource/geist-mono/600.css'
+import '@fontsource/caveat/600.css'
+import './harness.css'

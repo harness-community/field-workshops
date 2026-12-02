@@ -1,0 +1,20 @@
+{
+  "name": "field-workshops-slides",
+  "private": true,
+  "type": "module",
+  "description": "Web slide decks for Harness SE workshops. See slides/README.md.",
+  "scripts": {
+    "dev": "node slides/scripts/deck.mjs dev",
+    "build": "node slides/scripts/deck.mjs build",
+    "build:all": "node slides/scripts/deck.mjs build-all",
+    "shots": "node slides/scripts/shots.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/caveat": "5.3.0",
+    "@fontsource/geist": "5.3.0",
+    "@fontsource/geist-mono": "5.3.0",
+    "@slidev/cli": "53.2.1",
+    "playwright-chromium": "1.65.2",
+    "uqr": "0.1.3"
+  }
+}

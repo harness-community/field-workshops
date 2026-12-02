@@ -12,6 +12,11 @@ because the agent is nondeterministic).
   and the **Your App** tab opens the app's NodePort (30080) on the VM. No shared cluster
 - **Assets:** `harness-community/field-workshops` `main`:
   `se-workshop-sda/assets/{app,yaml_spec,lib}` and `assets/terraform/sda-workshop/`
+- **Slides and talk track:** [`se-workshop-sda/slides/`](../slides/), published at
+  <https://harness-community.github.io/field-workshops/se-workshop-sda/>. Present from `/#/presenter`
+  (notes, next slide, timer). `talk-track.html` is the printable copy. Add `?invite=<invite link>` once
+  and the launch slide shows a QR code. For a named customer, use a private overlay (`--customer`;
+  see `slides/README.md`). The slide timings follow the agenda below
 
 ---
 
@@ -236,6 +241,7 @@ Cleanup deletes the Keycloak user and the project. The namespace, delegate and a
 
 ## Reusing this for another customer
 
-The track is customer-neutral. Tailor the kickoff and wrap slides, and say the customer's own
-deploy story during Lab 4's "rollback" moment. To add an app flavor, add `web/<flavor>.html` and
-the name to `brand.Flavors` in the app, and to `FLAVORS` in `assets/lib/sda_checks.py`.
+The track is customer-neutral. Tailor the kickoff and wrap slides with a private overlay (see
+`slides/README.md`), and tell the customer's own deploy story during Lab 4's "rollback" moment. To
+add an app flavor, add `web/<flavor>.html` and the name to `brand.Flavors` in the app, and to
+`FLAVORS` in `assets/lib/sda_checks.py`.
