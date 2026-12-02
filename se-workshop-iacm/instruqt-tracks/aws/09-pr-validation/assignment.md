@@ -207,6 +207,8 @@ git push origin demo
 Based on the trigger that we created earlier, this PR will automatically run the **IaCM Pull Request** pipeline
 
 
+- Click the <img src="https://raw.githubusercontent.com/harness-community/field-workshops/iacm-updates/assets/images/hcr/hcr_checks.png" style="display:inline; height:24px; width:auto; vertical-align:middle; margin:0; padding:0;">  tab
+- Review the progress of the pipeline
 - Once the check/pipeline is complete, click on the <img src="https://raw.githubusercontent.com/harness-community/field-workshops/iacm-updates/assets/images/hcr/hcr_conversation.png" style="display:inline; height:24px; width:auto; vertical-align:middle; margin:0; padding:0;">  tab
 
 <br>

@@ -1,6 +1,6 @@
 slug: se-workshop-iacm-azure
 id: 12yusi1mdqew
-title: BETA - Harness IaCM Workshop - Azure
+title: Harness IaCM Workshop - Azure
 description: |2-
 
   ![](https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/assets/images/harness_white-logo.png)
@@ -32,5 +32,5 @@ lab_config:
   hideStopButton: false
   default_layout: AssignmentRight
   default_layout_sidebar_size: 25
-checksum: "4314596170020293136"
+checksum: "18321524494249172195"
 enhanced_loading: false

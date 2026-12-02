@@ -108,7 +108,7 @@ Select the **Infrastructure as Code Management** module from the module selector
   >   - Click **Next**<br><br>
   > - **Provisioner**<br><br>
   >   - Workspace Type: `OpenTofu`
-  >   - Version: `1.10.6`
+  >   - Version: `1.12.6`
   >   - Cloud Cost Estimation: `ON`
   >   - Click **Next**<br><br>
    >-  Click **Create**

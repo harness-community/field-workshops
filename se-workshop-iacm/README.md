@@ -9,7 +9,7 @@ This workshop is designed to provide hands-on experience with Harness Infrastruc
 ## Versions
  - [AWS](https://github.com/harness-community/field-workshops/tree/main/se-workshop-iacm/instruqt-tracks/aws) - Each attendee gets their own AWS account to deploy and drift EC2 instances
  - [GCP](https://github.com/harness-community/field-workshops/tree/main/se-workshop-iacm/instruqt-tracks/gcp) - Each attendee gets their own GCP project to deploy and drift GCE instances
- - Azure (coming soon)
+ - [Azure](https://github.com/harness-community/field-workshops/tree/main/se-workshop-iacm/instruqt-tracks/azure) - Each attendee gets their own Azure subscription to deploy and drift Azure virtual machines
 
 ## Labs
 
