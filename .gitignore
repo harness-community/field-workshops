@@ -11,3 +11,9 @@
 **/.instruqt/
 **/*.remote
 __pycache__/
+
+# Slides (slides/README.md)
+node_modules/
+dist/
+**/slides/.customer/
+**/slides/.customer.slides.md

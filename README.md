@@ -36,6 +36,10 @@ This repo holds two things:
 check every night, and alerts the team if anything fails. Where a track's solve scripts are still
 stubs, only the steps they automate are tested.
 
+**Slides.** A workshop can ship a deck with a built-in talk track in `<workshop>/slides/`. Every deck
+is published to <https://harness-community.github.io/field-workshops/>. The SDA workshop has one; how
+to write another is in [`slides/README.md`](slides/README.md).
+
 Archived, with no live track: [`ci-cd-devdays`](ci-cd-devdays) (superseded by DevSecOps) and
 [`unscripted-workshop-2024`](unscripted-workshop-2024). [`se-workshop-shell`](se-workshop-shell)
 is a template for starting a new workshop.

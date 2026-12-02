@@ -1,0 +1,92 @@
+/* Harness SE workshop theme. Colors come from harness.io (the 3.0 site) and the brand deck:
+   dark background, Harness Blue headlines, sentence case, left-aligned, Caveat for call-outs. */
+:root {
+  --h-blue: #00ade4;        /* brand color (logo mark) */
+  --h-blue-ink: #0a5fb4;
+  --h-blue-pale: #8fceff;
+  --h-violet: #9e5aff;
+  --h-green: #3ddc84;
+  --h-yellow: #f9bb26;
+  --h-red: #ff5a5f;
+  --h-bg: #0b0d12;
+  --h-bg-deep: #090b30;     /* the site's AI dark blue */
+  --h-surface: #151a24;
+  --h-surface-2: #1e293b;
+  --h-border: #2a3446;
+  --h-text: #eef1f5;
+  --h-muted: #93a0b4;
+  --slidev-theme-primary: var(--h-blue);
+}
+
+.slidev-layout {
+  height: 100%; box-sizing: border-box;
+  font-family: var(--slidev-font-sans, 'Geist'), system-ui, sans-serif;
+  color: var(--h-text);
+  background:
+    radial-gradient(1200px 600px at 110% -20%, rgba(0, 173, 228, 0.13), transparent 60%),
+    radial-gradient(900px 500px at -20% 120%, rgba(158, 90, 255, 0.10), transparent 60%),
+    var(--h-bg);
+  padding: 3rem 3.75rem 3.5rem;
+  font-size: 1.35rem;
+  line-height: 1.5;
+}
+
+.slidev-layout h1 {
+  font-size: 2.6rem; font-weight: 750; line-height: 1.1; letter-spacing: -0.02em;
+  color: var(--h-text); margin-bottom: 1.25rem;
+}
+.slidev-layout h1 + p { color: var(--h-muted); margin-top: -0.5rem; font-size: 1.4rem; }
+.slidev-layout h2 { font-size: 1.6rem; font-weight: 700; color: var(--h-blue); margin: 0.6rem 0; }
+.slidev-layout h3 { font-size: 1.05rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--h-blue); }
+.slidev-layout strong { color: #fff; font-weight: 700; }
+.slidev-layout em { color: var(--h-blue-pale); font-style: normal; }
+.slidev-layout a { color: var(--h-blue); border-bottom: 1px dashed var(--h-blue); }
+.slidev-layout ul { list-style: none; padding-left: 0; }
+.slidev-layout ul > li { position: relative; padding-left: 1.5rem; margin: 0.45rem 0; }
+.slidev-layout ul > li::before {
+  content: ''; position: absolute; left: 0.1rem; top: 0.62em; width: 0.5rem; height: 0.5rem;
+  border-radius: 2px; background: var(--h-blue); transform: rotate(45deg);
+}
+.slidev-layout ol { list-style: decimal; padding-left: 1.6rem; }
+.slidev-layout ol > li { margin: 0.4rem 0; }
+.slidev-layout ol > li::marker { color: var(--h-blue); font-weight: 700; }
+.slidev-layout code:not(pre code) {
+  font-family: var(--slidev-font-mono), monospace; font-size: 0.85em;
+  background: rgba(0, 173, 228, 0.12); color: var(--h-blue-pale);
+  padding: 0.1em 0.35em; border-radius: 6px;
+}
+.slidev-layout pre, .slidev-code {
+  font-size: 0.95rem !important; line-height: 1.5 !important;
+  border-radius: 14px !important; border: 1px solid var(--h-border);
+  background: #0f131b !important; padding: 1rem 1.2rem !important;
+}
+.slidev-layout table { width: 100%; border-collapse: collapse; font-size: 1.1rem; }
+.slidev-layout th { text-align: left; color: var(--h-blue); font-weight: 600; border-bottom: 2px solid var(--h-border); padding: 0.5rem 0.75rem; }
+.slidev-layout td { border-bottom: 1px solid var(--h-border); padding: 0.55rem 0.75rem; }
+.slidev-layout blockquote {
+  border-left: 4px solid var(--h-blue); background: rgba(0, 173, 228, 0.07);
+  padding: 0.8rem 1.2rem; border-radius: 0 12px 12px 0; color: var(--h-text);
+}
+
+/* Utilities for deck authors */
+.hand { font-family: var(--slidev-font-serif, 'Caveat'), cursive; font-weight: 600; color: var(--h-yellow); font-size: 1.6em; line-height: 1.1; }
+.muted { color: var(--h-muted); }
+.blue { color: var(--h-blue); }
+.kicker { font-size: 0.95rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--h-blue); }
+.card {
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015));
+  border: 1px solid var(--h-border); border-radius: 18px; padding: 1.2rem 1.4rem;
+}
+.card h3 { margin-bottom: 0.4rem; }
+.glow { box-shadow: 0 0 0 1px rgba(0,173,228,0.5), 0 10px 40px -10px rgba(0,173,228,0.45); }
+.shot { border-radius: 14px; border: 1px solid var(--h-border); box-shadow: 0 25px 60px -20px rgba(0,0,0,0.8); }
+.big-emoji { font-size: 3.2rem; line-height: 1; }
+
+/* Mermaid: let diagrams breathe */
+.slidev-layout .mermaid { display: flex; justify-content: center; }
+.slidev-layout .mermaid svg { max-width: 100%; }
+
+/* Presenter / notes views: make the talk track easy to scan mid-talk */
+.slidev-note { font-size: 1.05rem; line-height: 1.55; }
+.slidev-note strong { color: var(--h-yellow); }
+.slidev-note blockquote { border-left: 3px solid var(--h-blue); padding-left: 0.75rem; color: #fff; font-style: italic; }
