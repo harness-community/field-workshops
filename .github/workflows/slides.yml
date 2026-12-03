@@ -5,9 +5,9 @@ name: slides
 on:
   push:
     branches: [main]
-    paths: ['slides/**', '*/slides/**', 'package.json', 'package-lock.json', '.github/workflows/slides.yml']
+    paths: ['slides/**', '*/slides/**', '*/instruqt-track*/**', 'package.json', 'package-lock.json', '.github/workflows/slides.yml']
   pull_request:
-    paths: ['slides/**', '*/slides/**', 'package.json', 'package-lock.json', '.github/workflows/slides.yml']
+    paths: ['slides/**', '*/slides/**', '*/instruqt-track*/**', 'package.json', 'package-lock.json', '.github/workflows/slides.yml']
   workflow_dispatch:
 
 permissions:
