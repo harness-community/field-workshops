@@ -5,7 +5,8 @@
 //   npm run build -- <deck> [--customer DIR] [--out DIR] [--base /path/]
 //   npm run build:all                       # every deck → dist/<deck>/ + dist/index.html (for GitHub Pages)
 //
-// Every build also writes talk-track.html next to the deck: all speaker notes on one printable page.
+// Every build also writes talk-track.html next to the deck (all speaker notes on one printable page),
+// and first checks every <Tab> badge against the Instruqt track's tab titles (check-tabs.mjs).
 //
 // <deck> is the workshop folder, e.g. se-workshop-sda.
 // --customer DIR swaps in a private customer overlay: DIR/kickoff.md and DIR/wrap.md replace the deck's
@@ -17,6 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { talkTrack } from './talk-track.mjs'
+import { checkTabs } from './check-tabs.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const [cmd, ...rest] = process.argv.slice(2)
@@ -63,6 +65,15 @@ function entry(dir, customer) {
   return '.customer.slides.md'
 }
 
+// Fail before building if a <Tab> badge names a tab the Instruqt track doesn't have.
+function tabCheck(dir, file) {
+  const problems = checkTabs(dir, file)
+  if (!problems.length) return
+  for (const p of problems) console.error(p)
+  console.error(`${problems.length} <Tab> label(s) don't match the track's tab titles. Fix the slide, or the track.`)
+  process.exit(1)
+}
+
 function slidev(dir, args) {
   const bin = path.join(root, 'node_modules', '.bin', 'slidev')
   const r = spawnSync(bin, args, { cwd: dir, stdio: 'inherit' })
@@ -81,6 +92,7 @@ if (cmd === 'dev') {
   const dir = deckDir(pos[0])
   const out = path.resolve(opts.out ?? path.join(root, 'dist', pos[0]))
   const file = entry(dir, opts.customer)
+  tabCheck(dir, file)
   slidev(dir, ['build', file, '--out', out, '--base', opts.base ?? '/'])
   talkTrack(dir, file, out)
   console.log(`Built ${pos[0]} → ${out}`)
@@ -91,6 +103,7 @@ if (cmd === 'dev') {
   const built = []
   for (const name of decks()) {
     const dir = path.join(root, name, 'slides')
+    tabCheck(dir, 'slides.md')
     slidev(dir, ['build', 'slides.md', '--out', path.join(dist, name), '--base', `${base}${name}/`])
     talkTrack(dir, 'slides.md', path.join(dist, name))
     built.push({ name, title: title(dir) })

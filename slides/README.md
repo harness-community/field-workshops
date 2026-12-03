@@ -23,12 +23,17 @@ A deck runs alongside the labs. It is not a lecture. Each block between labs is 
 (the kickoff is 10):
 
 ```
-cover → 🚀 launch your lab now → customer kickoff slot → agenda → why → what you'll build → (demo) → how the lab works
+cover → 🚀 launch your lab now → customer kickoff slot → agenda → why → what you'll build → (demo) → 🧭 your lab, in 60 seconds
   → lab slide → section → 2–3 concept slides → lab slide → … → wrap → customer wrap slot → bonus → end
 ```
 
 - **Start the lab first.** The second slide gets everyone clicking the invite, because provisioning
   takes minutes. The kickoff talk then happens while their sandboxes spin up.
+- **Show the lab interface before the first lab.** Every deck has a "Your lab, in 60 seconds 🧭"
+  slide: one `<Tab>` badge per Instruqt tab, labelled exactly as the track labels it, with a few
+  words on what it's for. Then Check and Skip get their own cards. Students see the screen before
+  they reach it, and the lab slides reuse the same badges ("edit `showcase.yaml` in the
+  <Tab>Editor</Tab>"). Copy the SDA deck's slide 10 and change the tabs.
 - **One idea per slide.** A slide should be readable in about 5 seconds. Use emoji for emphasis, not
   decoration.
 - **Every lab gets a `lab` slide:** what they'll do (3–4 steps that use the track's real tab names),
@@ -85,7 +90,7 @@ Footers show on content slides only. Set `footer: false` on a slide to hide it.
 
 | Component | Example | Notes |
 |---|---|---|
-| `Tab` | `<Tab>Editor</Tab>`, `<Tab kind="check">Check</Tab>` | An Instruqt tab or button. `kind` is `tab`, `check`, `skip` or `ai` |
+| `Tab` | `<Tab>Editor</Tab>`, `<Tab kind="check">Check</Tab>` | An Instruqt tab or button. `kind` is `tab`, `check`, `skip` or `ai`. Tab labels must match the track's tabs (see below) |
 | `Invite` | `<Invite />` | QR code plus a short link, from `?invite=`, then the `url` prop, then `inviteUrl` |
 | `AgentChat` | `<AgentChat prompt="…" :lines="[…]" />` | Mock agent exchange: the prompt, the proposal (click 1), then accepted (click 2) |
 | `CanaryStrip` | `<CanaryStrip :step="$clicks" mode="bad" from="1.2.0" to="1.3.0" />` | Animated canary rollout. `mode` is `bad` (rollback) or `good` (promote). Set `clicks: 4` on the slide |
@@ -93,6 +98,13 @@ Footers show on content slides only. Set `footer: false` on a slide to hide it.
 **Classes:** `card`, `glow`, `shot` (screenshots), `kicker`, `blue`, `muted`, `hand` (handwritten yellow), `big-emoji`, plus
 UnoCSS utilities (`grid grid-cols-3 gap-6`, `mt-8`, `text-lg`). Brand colours are CSS variables in
 `theme/styles/harness.css` (`--h-blue`, `--h-green`, `--h-yellow`, `--h-violet`, …).
+
+**Tab names are checked.** Every build checks each `<Tab>` label against the `tabs:` titles in the
+track's `assignment.md` files, and fails if one doesn't match. Buttons (`kind="check"`, `skip`, `ai`)
+are skipped. The track folder defaults to `<workshop>/instruqt-track`; to use another, set
+`instruqtTrack: instruqt-track-ja` in the deck's headmatter (relative to the workshop folder). If a
+track renames a tab, CI fails until the deck catches up. Run the check on its own with
+`npm run check:tabs -- <workshop>`.
 
 **Diagrams:** fenced ```` ```mermaid ```` blocks pick up the dark brand theme. Shiki has no Rego
 grammar, so put Rego in a ```` ```python ```` block.
@@ -130,6 +142,7 @@ Run these from the repo root after `npm install`:
 npm run dev -- se-workshop-sda                 # live-reloading deck at http://localhost:3030 (presenter: /#/presenter)
 npm run build -- se-workshop-sda               # dist/se-workshop-sda/ (base /; add --base /path/ for a subfolder)
 npm run build:all                              # every deck plus dist/index.html, as published to Pages
+npm run check:tabs -- se-workshop-sda         # <Tab> labels vs the track's tab titles (builds run this too)
 npm run shots -- dist/se-workshop-sda --out /tmp/shots # screenshot every slide (last click state), the presenter, notes and talk track
 ```
 
@@ -145,6 +158,7 @@ every PNG before you merge a deck change.
 ## Adding a deck to another workshop
 
 1. Copy `se-workshop-sda/slides/` to `<workshop>/slides/` and delete what doesn't apply.
-2. Keep the shape above: launch, kickoff, one block per lab, wrap. Write the talk track as you go.
+2. Keep the shape above: launch, kickoff, "your lab, in 60 seconds", one block per lab, wrap. Write
+   the talk track as you go. Use the track's own tab names in `<Tab>` badges.
 3. `npm run dev -- <workshop>`, then `npm run shots` and look at every slide.
 4. Link the deck from the workshop's `INSTRUCTOR.md` or README.
