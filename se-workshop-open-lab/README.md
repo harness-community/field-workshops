@@ -1,6 +1,6 @@
 # Harness Open Lab
 
-A four-hour Instruqt track with one challenge and no steps: here's your environment, do
+A six-hour Instruqt track with one challenge and no steps: here's your environment, do
 stuff with Harness. Use it for SE practice and demo prep, or for impromptu, freestyle
 customer training.
 
