@@ -69,6 +69,9 @@ h2.cyan { color: cyan; }
 There's nothing to follow here. You have six hours and a Harness project of your own, so
 build whatever you like. Everything below is already set up and working.
 
+> [!IMPORTANT]
+> If the lab sits idle for 30 minutes, the sandbox shuts down and your project goes with it.
+
 Log in
 ===
 
