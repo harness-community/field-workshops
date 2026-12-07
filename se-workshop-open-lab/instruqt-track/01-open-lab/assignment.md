@@ -11,7 +11,7 @@ notes:
     gap: 10px; font-weight: 700; font-size: 1.2em;\">\n    <img src=\"https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/assets/modules/harness.png\"
     width=\"35\"> harness\n  </div>\n  <h1 style=\"font-size: clamp(1.4em, 3.2vw,
     1.8em); line-height: 1.15; margin: .3em 0 .6em;\">Harness Open Lab</h1>\n  <p
-    style=\"margin: 0 0 .4em;\">Four hours, one sandbox, no script. You'll get:</p>\n
+    style=\"margin: 0 0 .4em;\">Six hours, one sandbox, no script. You'll get:</p>\n
     \ <ul style=\"list-style: none; padding: 0; margin: 0 0 1em; line-height: 1.7;\">\n
     \   <li>\U0001F3D7️ Your own Harness project, with you as admin</li>\n    <li>☸️
     A Kubernetes cluster with a delegate already connected</li>\n    <li>\U0001F4E6
@@ -55,7 +55,7 @@ tabs:
   url: https://app.harness.io/ng/account/UL037itkT6SA3IDdIIXWcQ/main-dashboard
   new_window: true
 difficulty: basic
-timelimit: 14400
+timelimit: 21600
 enhanced_loading: null
 ---
 
@@ -66,8 +66,11 @@ h2.cyan { color: cyan; }
 <hr class="cyan">
 <br>
 
-There's nothing to follow here. You have four hours and a Harness project of your own, so
+There's nothing to follow here. You have six hours and a Harness project of your own, so
 build whatever you like. Everything below is already set up and working.
+
+> [!IMPORTANT]
+> If the lab sits idle for 30 minutes, the sandbox shuts down and your project goes with it.
 
 Log in
 ===

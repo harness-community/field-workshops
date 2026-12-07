@@ -1,13 +1,13 @@
 slug: se-workshop-open-lab
 id: 7yv27y2c9r08
 title: Harness Open Lab
-teaser: Four hours in your own Harness project, with a Kubernetes cluster and four
+teaser: Six hours in your own Harness project, with a Kubernetes cluster and four
   apps ready to build and deploy. No script; do whatever you like.
 description: |2-
 
   ![](https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/assets/images/harness_white-logo.png)
 
-  An open lab: four hours of free play in Harness, with no steps to follow. Use it to
+  An open lab: six hours of free play in Harness, with no steps to follow. Use it to
   practice, to prep a demo, or to explore a module you haven't tried.
 
   Your sandbox comes with:
@@ -34,8 +34,8 @@ owner: harness-se
 developers:
 - sean.carolan@harness.io
 show_timer: true
-idle_timeout: 3600
-timelimit: 14400
+idle_timeout: 1800
+timelimit: 21600
 lab_config:
   sidebar_enabled: true
   feedback_recap_enabled: true
@@ -44,5 +44,5 @@ lab_config:
   override_challenge_layout: false
   hideStopButton: false
   default_layout_sidebar_size: 25
-checksum: "2856785729749601997"
+checksum: "11691424676939718371"
 enhanced_loading: false
