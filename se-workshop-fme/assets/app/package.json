@@ -1,0 +1,19 @@
+{
+  "name": "quicksend-fme-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Harness FME demo: a 50/50 test of a redesigned send-money screen, with phones in the room as the users",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "FME_LOCALHOST_FILE=test/flags.yaml node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@splitsoftware/splitio": "^11.12.1",
+    "qrcode": "^1.5.4"
+  }
+}

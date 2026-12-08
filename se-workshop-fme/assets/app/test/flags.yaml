@@ -1,0 +1,9 @@
+# FME SDK localhost-mode flag definitions, used by tests and `npm run dev`.
+# First matching entry wins per key; the entry without keys is the default.
+# `config` mirrors the dynamic config set on the "on" treatment in FME.
+- quicksend_redesign:
+    treatment: "on"
+    keys: ["qa-alice", "qa-bob"]
+    config: '{"accent":"#7b3fe4","cta":"Send"}'
+- quicksend_redesign:
+    treatment: "off"
