@@ -1,0 +1,150 @@
+pipeline:
+  name: quicksend-release-gate
+  identifier: quicksend_release_gate
+  orgIdentifier: {{ org_id }}
+  projectIdentifier: {{ project_id }}
+  description: Roll out quicksend_redesign 50/50, exercise it with synthetic users, and kill the flag if an FME Metric Check finds failed transfers on QuickSend.
+  delegateSelectors:
+    - {{ delegate_selector }}
+  variables:
+    - name: fme_environment
+      type: String
+      description: Production FME environment ID for your project.
+      value: {{ fme_env_id }}
+    - name: synthetic_users
+      type: String
+      description: How many synthetic users the traffic stage sends.
+      value: "250"
+    - name: quicksend_url
+      type: String
+      description: In-cluster URL of the QuickSend service.
+      value: http://quicksend.{{ namespace }}.svc.cluster.local:8080
+  stages:
+    - stage:
+        name: feature rollout
+        identifier: feature_rollout
+        description: Restores quicksend_redesign if a previous run killed it, puts the QA users on "on", and sets the 50/50 split.
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  type: FmeFlagRestore
+                  name: restore flag
+                  identifier: restore_flag
+                  timeout: 2m
+                  spec:
+                    flagName: quicksend_redesign
+                    environment: <+pipeline.variables.fme_environment>
+                  failureStrategies:
+                    - onFailure:
+                        errors:
+                          - AllErrors
+                        action:
+                          type: Ignore
+              - step:
+                  type: FmeFlagSetIndividualTargets
+                  name: QA users on
+                  identifier: qa_users_on
+                  timeout: 2m
+                  spec:
+                    flagName: quicksend_redesign
+                    environment: <+pipeline.variables.fme_environment>
+                    treatments:
+                      - treatment: "on"
+                        keys:
+                          - qa-alice
+                          - qa-bob
+                        segments: []
+              - step:
+                  type: FmeFlagDefaultAllocation
+                  name: 50-50 split
+                  identifier: split_50_50
+                  timeout: 2m
+                  spec:
+                    flagName: quicksend_redesign
+                    environment: <+pipeline.variables.fme_environment>
+                    allocation:
+                      - treatment: "on"
+                        amount: 50
+                      - treatment: "off"
+                        amount: 50
+        tags: {}
+    - stage:
+        name: traffic
+        identifier: traffic
+        description: Drive synthetic users against QuickSend so FME receives impressions and events.
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  type: ShellScript
+                  name: synthetic users
+                  identifier: synthetic_users
+                  timeout: 5m
+                  spec:
+                    shell: Bash
+                    onDelegate: true
+                    delegateSelectors:
+                      - {{ delegate_selector }}
+                    source:
+                      type: Inline
+                      spec:
+                        script: |-
+                          set -euo pipefail
+                          echo "Sending <+pipeline.variables.synthetic_users> synthetic users to <+pipeline.variables.quicksend_url>..."
+                          curl -fsS -X POST "<+pipeline.variables.quicksend_url>/api/simulate?users=<+pipeline.variables.synthetic_users>&duration=15&reset=1"
+                          echo ""
+                    environmentVariables: []
+                    outputVariables: []
+        tags: {}
+    - stage:
+        name: feature check
+        identifier: feature_check
+        description: Wait for events to land in FME{% if solved %}, then check transfer_failures on "on" and kill the flag if over 2%{% endif %}.
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  type: Wait
+                  name: let events land
+                  identifier: let_events_land
+                  spec:
+                    duration: 2m
+{% if solved %}
+              - step:
+                  type: FmeMetricCheck
+                  name: metric check
+                  identifier: metric_check
+                  timeout: 5m
+                  spec:
+                    flagName: quicksend_redesign
+                    environment: <+pipeline.variables.fme_environment>
+                    lookbackWindow: 10m
+                    metrics:
+                      - ref: transfer_failures
+                    failureCriteria:
+                      type: Jexl
+                      spec:
+                        condition: <+metric("transfer_failures").treatment("on").mean> > 0.02
+                  failureStrategies:
+                    - onFailure:
+                        errors:
+                          - AllErrors
+                        action:
+                          type: Ignore
+              - step:
+                  type: FmeFlagKill
+                  name: kill flag
+                  identifier: kill_flag
+                  timeout: 2m
+                  spec:
+                    flagName: quicksend_redesign
+                    environment: <+pipeline.variables.fme_environment>
+                  when:
+                    stageStatus: All
+                    condition: <+pipeline.stages.feature_check.spec.execution.steps.metric_check.status> == "IGNORE_FAILED"
+{% endif %}
+        tags: {}
