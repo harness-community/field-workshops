@@ -257,10 +257,10 @@ def grant_fme_admin(prj=None):
 
 
 def owner_entry():
-    """Return a valid FME owners[] entry ({'email': ..., 'type': 'USER'}) for v4 create payloads."""
+    """Return a valid FME owners[] entry ({'id': ..., 'email': ..., 'type': 'USER'}) for v4 creates."""
     meta = load_meta()
-    if meta.get("owner_email"):
-        return {"email": meta["owner_email"], "type": "USER"}
+    if meta.get("owner_entry"):
+        return meta["owner_entry"]
     try:
         r = req_retry(
             "GET",
@@ -269,10 +269,33 @@ def owner_entry():
             params={"accountIdentifier": ACCOUNT_ID},
         )
         if r.ok:
-            email = ((r.json().get("data") or {}).get("email") or "").strip()
+            d = r.json().get("data") or {}
+            email = (d.get("email") or "").strip()
+            uid = (d.get("uuid") or "").strip()
             if email:
-                save_meta({"owner_email": email})
-                return {"email": email, "type": "USER"}
+                entry = {"email": email, "type": "USER"}
+                if uid:
+                    entry["id"] = uid
+                save_meta({"owner_entry": entry})
+                return entry
+    except Exception:
+        pass
+    try:
+        ru = req_retry(
+            "GET",
+            f"{HARNESS_API}/ng/api/user/users",
+            headers=headers(),
+            params={**ng_scope(), "pageSize": 10},
+        )
+        if ru.ok:
+            for item in ((ru.json().get("data") or {}).get("content") or []):
+                u = item.get("user") or item
+                if u.get("email"):
+                    entry = {"email": u["email"], "type": "USER"}
+                    if u.get("uuid"):
+                        entry["id"] = u["uuid"]
+                    save_meta({"owner_entry": entry})
+                    return entry
     except Exception:
         pass
     fallback = agent_var("HARNESS_USER") or "workshop@harness.io"
@@ -569,70 +592,6 @@ def get_metric_by_name(name):
     return None
 
 
-def log_fme_inventory_on_402(status_code, full_body):
-    """Print a read-only inventory of all Split workspaces, orphan status, flag counts and metric counts."""
-    print(f"[FME-INVENTORY] Metric create returned {status_code}: {full_body}")
-    try:
-        ff_test = req_retry(
-            "POST",
-            f"{HARNESS_API}/fme/api/v4/feature-flags",
-            headers=headers(),
-            params=fme_scope(),
-            json={"name": "quicksend_tier_check", "trafficType": "user", "owners": [owner_entry()]},
-        )
-        print(f"[FME-INVENTORY] Test feature-flag create status={ff_test.status_code} body={ff_test.text[:300]}")
-        if ff_test.ok:
-            requests.delete(
-                f"{HARNESS_API}/fme/api/v4/feature-flags/quicksend_tier_check",
-                headers=headers(),
-                params=fme_scope(),
-                json={},
-                timeout=20,
-            )
-    except Exception as exc:
-        print(f"[FME-INVENTORY] Test feature-flag error: {exc}")
-
-    try:
-        r_ws = req_retry("GET", f"{SPLIT_API}/workspaces", headers=headers(), params={"limit": 50, "offset": 0})
-        workspaces = unwrap_items(r_ws.json()) if r_ws.ok else []
-        print(f"[FME-INVENTORY] Total Split workspaces returned: {len(workspaces)}")
-        for w in workspaces:
-            wid = w.get("id")
-            wname = w.get("name")
-            worg = w.get("organizationIdentifier") or ORG_ID
-            wprj = w.get("projectIdentifier") or wname
-            # Check if Harness project still exists
-            rp = requests.get(
-                f"{HARNESS_API}/ng/api/projects/{wprj}",
-                headers=headers(),
-                params={"accountIdentifier": ACCOUNT_ID, "orgIdentifier": worg},
-                timeout=15,
-            )
-            prj_exists = rp.status_code == 200
-            # Count flags
-            rf = requests.get(f"{SPLIT_API}/splits/ws/{wid}", headers=headers(), params={"limit": 50}, timeout=15)
-            f_cnt = (rf.json().get("totalCount") if rf.ok else f"http_{rf.status_code}")
-            # Count metrics
-            wscope = {
-                "accountIdentifier": ACCOUNT_ID,
-                "account_id": ACCOUNT_ID,
-                "orgIdentifier": worg,
-                "organization_identifier": worg,
-                "projectIdentifier": wprj,
-                "project_identifier": wprj,
-                "limit": 20,
-                "offset": 0,
-            }
-            rm = requests.get(f"{HARNESS_API}/fme/api/v4/metrics", headers=headers(), params=wscope, timeout=15)
-            m_cnt = (rm.json().get("totalCount") if rm.ok else f"http_{rm.status_code}")
-            print(
-                f"[FME-INVENTORY] ws={wname} id={wid} org={worg} prj={wprj} "
-                f"harness_prj_exists={prj_exists} (http={rp.status_code}) flags={f_cnt} metrics={m_cnt}"
-            )
-    except Exception as exc:
-        print(f"[FME-INVENTORY] Inventory scan error: {exc}")
-
-
 def ensure_metric(spec):
     existing = get_metric_by_name(spec["name"])
     if existing:
@@ -652,8 +611,6 @@ def ensure_metric(spec):
     }
     r = req_retry("POST", f"{HARNESS_API}/fme/api/v4/metrics",
                   headers=headers(), params=fme_scope(), json=body)
-    if r.status_code == 402:
-        log_fme_inventory_on_402(r.status_code, r.text)
     if not r.ok and r.status_code != 409:
         raise RuntimeError(f"Failed creating metric {spec['name']} ({r.status_code}): {r.text[:600]}")
     found = get_metric_by_name(spec["name"])
