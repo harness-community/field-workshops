@@ -897,7 +897,7 @@ def list_recent_executions(pipeline_id=PIPELINE_ID, size=10):
         f"{HARNESS_API}/pipeline/api/pipelines/execution/summary",
         headers=headers(),
         params={**ng_scope(), "pipelineIdentifier": pipeline_id, "page": 0, "size": size},
-        json={},
+        json={"filterType": "PipelineExecution"},
     )
     if not r.ok:
         return []
