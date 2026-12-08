@@ -241,14 +241,12 @@ def grant_fme_admin(prj=None):
             k: v for k, v in principal.items() if k in ("identifier", "type", "scopeLevel") and v is not None
         }
         body = {
-            "roleAssignment": {
-                "identifier": f"fme_admin_{idx}_{int(time.time())}",
-                "resourceGroupIdentifier": "_all_project_level_resources",
-                "roleIdentifier": "_fme_administrator",
-                "principal": clean_principal,
-                "disabled": False,
-                "managed": False,
-            }
+            "identifier": f"fme_admin_{idx}_{int(time.time())}",
+            "resourceGroupIdentifier": "_all_project_level_resources",
+            "roleIdentifier": "_fme_administrator",
+            "principal": clean_principal,
+            "disabled": False,
+            "managed": False,
         }
         resp = req_retry("POST", f"{HARNESS_API}/authz/api/roleassignments",
                          headers=headers(), params=scope, json=body)
@@ -256,6 +254,29 @@ def grant_fme_admin(prj=None):
             print(f"Assigned _fme_administrator to user principal {pid}")
         else:
             print(f"Warning: _fme_administrator assignment returned {resp.status_code}: {resp.text[:200]}")
+
+
+def owner_entry():
+    """Return a valid FME owners[] entry ({'email': ..., 'type': 'USER'}) for v4 create payloads."""
+    meta = load_meta()
+    if meta.get("owner_email"):
+        return {"email": meta["owner_email"], "type": "USER"}
+    try:
+        r = req_retry(
+            "GET",
+            f"{HARNESS_API}/ng/api/user/currentUser",
+            headers=headers(),
+            params={"accountIdentifier": ACCOUNT_ID},
+        )
+        if r.ok:
+            email = ((r.json().get("data") or {}).get("email") or "").strip()
+            if email:
+                save_meta({"owner_email": email})
+                return {"email": email, "type": "USER"}
+    except Exception:
+        pass
+    fallback = agent_var("HARNESS_USER") or "workshop@harness.io"
+    return {"email": fallback, "type": "USER"}
 
 
 # ------------------------------------------------------------------------------------------
@@ -360,7 +381,12 @@ def ensure_flag(flag_name=FLAG_NAME, description=None):
         f"{HARNESS_API}/fme/api/v4/feature-flags",
         headers=headers(),
         params=fme_scope(),
-        json={"name": flag_name, "trafficType": "user", "description": desc},
+        json={
+            "name": flag_name,
+            "trafficType": "user",
+            "description": desc,
+            "owners": [owner_entry()],
+        },
     )
     if not r.ok and meta.get("ws_id"):
         r = req_retry(
@@ -445,6 +471,16 @@ def upsert_flag_def(
     }
 
     existing = get_flag_def(flag_name, eid)
+    if not existing:
+        r = req_retry(
+            "POST",
+            f"{HARNESS_API}/fme/api/v4/feature-flag-definitions/{flag_name}",
+            headers=headers(),
+            params={**fme_scope(), "environment_id": eid},
+            json=payload,
+        )
+        if r.ok:
+            return r.json()
     method = "PUT" if existing else "POST"
     url = f"{SPLIT_API}/splits/ws/{ws_id}/{flag_name}/environments/{eid}"
     r = req_retry(method, url, headers=headers(), json=payload)
@@ -545,19 +581,13 @@ def ensure_metric(spec):
         "format": spec["format"],
         "isPositive": spec["is_positive"],
         "spread": "PER",
+        "owners": [owner_entry()],
         "baseEventTypes": [
             {"eventTypeId": spec["event_type"]}
         ],
     }
     r = req_retry("POST", f"{HARNESS_API}/fme/api/v4/metrics",
                   headers=headers(), params=fme_scope(), json=body)
-    if not r.ok and r.status_code != 409:
-        meta = load_meta()
-        user_tt_id = meta.get("user_tt_id")
-        if user_tt_id:
-            body["trafficType"] = {"id": user_tt_id, "name": "user", "type": "TRAFFIC_TYPE"}
-            r = req_retry("POST", f"{HARNESS_API}/fme/api/v4/metrics",
-                          headers=headers(), params=fme_scope(), json=body)
     if not r.ok and r.status_code != 409:
         raise RuntimeError(f"Failed creating metric {spec['name']} ({r.status_code}): {r.text[:300]}")
     found = get_metric_by_name(spec["name"])
@@ -602,7 +632,7 @@ def ensure_experiment(name=EXPERIMENT_NAME, flag_name=FLAG_NAME):
 
     meta = load_meta()
     env_id = meta["prod_env_id"]
-    ff = ensure_flag(flag_name)
+    ensure_flag(flag_name)
     key_m = ensure_completion_metric()
     sup_ms = ensure_precreated_metrics()
 
@@ -612,39 +642,29 @@ def ensure_experiment(name=EXPERIMENT_NAME, flag_name=FLAG_NAME):
     start_iso = start_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     end_iso = end_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    base_payload = {
+    payload = {
         "name": name,
         "description": "Classic transfer form (off) vs QuickSend one-tap redesign (on). Task: send $20 to Alex Kim.",
         "hypothesis": "QuickSend gets more users to complete a transfer, faster, without increasing failed transfers.",
         "parent": {
             "type": "FEATURE_FLAG",
-            "id": ff["id"],
             "name": flag_name,
         },
         "baselineTreatment": "off",
         "comparisonTreatments": ["on"],
+        "startAt": start_iso,
+        "endAt": end_iso,
+        "keyMetrics": [key_m["id"]],
+        "supportingMetrics": [m["id"] for m in sup_ms],
+        "owners": [owner_entry()],
     }
-    candidates = [
-        {**base_payload, "startAt": start_iso, "endAt": end_iso,
-         "keyMetrics": [key_m["id"]], "supportingMetrics": [m["id"] for m in sup_ms]},
-        {**base_payload, "startAt": int(start_dt.timestamp()), "endAt": int(end_dt.timestamp()),
-         "keyMetrics": [key_m["id"]], "supportingMetrics": [m["id"] for m in sup_ms]},
-        {**base_payload, "startAt": start_iso, "endAt": end_iso,
-         "keyMetrics": [{"id": key_m["id"]}], "supportingMetrics": [{"id": m["id"]} for m in sup_ms]},
-        {**base_payload, "startAt": int(start_dt.timestamp()), "endAt": int(end_dt.timestamp()),
-         "keyMetrics": [{"id": key_m["id"]}], "supportingMetrics": [{"id": m["id"]} for m in sup_ms]},
-    ]
-    r = None
-    for cand in candidates:
-        r = req_retry(
-            "POST",
-            f"{HARNESS_API}/fme/api/v4/experiments",
-            headers=headers(),
-            params={**fme_scope(), "environment_id": env_id},
-            json=cand,
-        )
-        if r.ok or r.status_code == 409:
-            break
+    r = req_retry(
+        "POST",
+        f"{HARNESS_API}/fme/api/v4/experiments",
+        headers=headers(),
+        params={**fme_scope(), "environment_id": env_id},
+        json=payload,
+    )
     if not r.ok and r.status_code != 409:
         raise RuntimeError(f"Failed creating experiment {name} ({r.status_code}): {r.text[:350]}")
     exps = list_experiments(flag_name)
@@ -932,7 +952,7 @@ def cleanup_fme_project(prj=None):
                         timeout=20,
                     )
             requests.delete(f"{HARNESS_API}/fme/api/v4/feature-flags/{fname}",
-                            headers=headers(), params=scope, timeout=20)
+                            headers=headers(), params=scope, json={}, timeout=20)
     except Exception as exc:
         print(f"Cleanup warning (flags/experiments): {exc}")
 
