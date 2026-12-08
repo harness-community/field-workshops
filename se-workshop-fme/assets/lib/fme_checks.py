@@ -256,11 +256,21 @@ def grant_fme_admin(prj=None):
             print(f"Warning: _fme_administrator assignment returned {resp.status_code}: {resp.text[:200]}")
 
 
-def owner_entry():
-    """Return a valid FME owners[] entry ({'id': ..., 'email': ..., 'type': 'USER'}) for v4 creates."""
-    meta = load_meta()
-    if meta.get("owner_entry"):
-        return meta["owner_entry"]
+def owner_candidates():
+    """Return candidate FME owners[] entries ({'email': ..., 'type': 'USER'}), preferring permanent users over the un-logged-in temp user."""
+    temp_email = (agent_var("HARNESS_USER") or "").strip().lower()
+    seen = set()
+    permanent = []
+    fallback = []
+
+    def add(email, is_temp=False):
+        e = (email or "").strip()
+        if not e or e.lower() in seen:
+            return
+        seen.add(e.lower())
+        target = fallback if (is_temp or e.lower() == temp_email) else permanent
+        target.append({"email": e, "type": "USER"})
+
     try:
         r = req_retry(
             "GET",
@@ -269,37 +279,36 @@ def owner_entry():
             params={"accountIdentifier": ACCOUNT_ID},
         )
         if r.ok:
-            d = r.json().get("data") or {}
-            email = (d.get("email") or "").strip()
-            uid = (d.get("uuid") or "").strip()
-            if email:
-                entry = {"email": email, "type": "USER"}
-                if uid:
-                    entry["id"] = uid
-                save_meta({"owner_entry": entry})
-                return entry
+            add(((r.json().get("data") or {}).get("email") or ""))
     except Exception:
         pass
+
     try:
         ru = req_retry(
             "GET",
             f"{HARNESS_API}/ng/api/user/users",
             headers=headers(),
-            params={**ng_scope(), "pageSize": 10},
+            params={**ng_scope(), "pageSize": 25},
         )
         if ru.ok:
             for item in ((ru.json().get("data") or {}).get("content") or []):
                 u = item.get("user") or item
-                if u.get("email"):
-                    entry = {"email": u["email"], "type": "USER"}
-                    if u.get("uuid"):
-                        entry["id"] = u["uuid"]
-                    save_meta({"owner_entry": entry})
-                    return entry
+                add(u.get("email"))
     except Exception:
         pass
-    fallback = agent_var("HARNESS_USER") or "workshop@harness.io"
-    return {"email": fallback, "type": "USER"}
+
+    if temp_email:
+        add(temp_email, is_temp=True)
+    return permanent + fallback or [{"email": "workshop@harness.io", "type": "USER"}]
+
+
+def owner_entry():
+    meta = load_meta()
+    if meta.get("owner_email"):
+        return {"email": meta["owner_email"], "type": "USER"}
+    cand = owner_candidates()[0]
+    save_meta({"owner_email": cand["email"]})
+    return cand
 
 
 # ------------------------------------------------------------------------------------------
@@ -596,28 +605,36 @@ def ensure_metric(spec):
     existing = get_metric_by_name(spec["name"])
     if existing:
         return existing
-    body = {
-        "name": spec["name"],
-        "description": spec["description"],
-        "trafficType": "user",
-        "aggregation": spec["aggregation"],
-        "format": spec["format"],
-        "isPositive": spec["is_positive"],
-        "spread": "PER",
-        "owners": [owner_entry()],
-        "baseEventTypes": [
-            {"eventTypeId": spec["event_type"]}
-        ],
-    }
-    r = req_retry("POST", f"{HARNESS_API}/fme/api/v4/metrics",
-                  headers=headers(), params=fme_scope(), json=body)
-    if not r.ok and r.status_code != 409:
-        raise RuntimeError(f"Failed creating metric {spec['name']} ({r.status_code}): {r.text[:600]}")
-    found = get_metric_by_name(spec["name"])
-    if found:
-        return found
-    data = r.json()
-    return data.get("entity") or data
+    cands = owner_candidates()
+    last_r = None
+    for attempt in range(1, 7):
+        for cand in cands:
+            body = {
+                "name": spec["name"],
+                "description": spec["description"],
+                "trafficType": "user",
+                "aggregation": spec["aggregation"],
+                "format": spec["format"],
+                "isPositive": spec["is_positive"],
+                "spread": "PER",
+                "owners": [cand],
+                "baseEventTypes": [
+                    {"eventTypeId": spec["event_type"]}
+                ],
+            }
+            r = req_retry("POST", f"{HARNESS_API}/fme/api/v4/metrics",
+                          headers=headers(), params=fme_scope(), json=body)
+            last_r = r
+            if r.ok or r.status_code == 409:
+                save_meta({"owner_email": cand["email"]})
+                found = get_metric_by_name(spec["name"])
+                if found:
+                    return found
+                data = r.json()
+                return data.get("entity") or data
+        # Retry briefly if the brand-new workspace is still syncing into FME's Metrics service
+        time.sleep(5)
+    raise RuntimeError(f"Failed creating metric {spec['name']} ({last_r.status_code}): {last_r.text[:600]}")
 
 
 def ensure_precreated_metrics():
