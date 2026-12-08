@@ -233,18 +233,19 @@ def grant_fme_admin(prj=None):
             if ra.get("roleIdentifier") == "_fme_administrator":
                 already_has_fme.add(pid)
 
-    for principal in user_principals:
+    for idx, principal in enumerate(user_principals):
         pid = principal["identifier"]
         if pid in already_has_fme:
             continue
+        clean_principal = {
+            k: v for k, v in principal.items() if k in ("identifier", "type", "scopeLevel") and v is not None
+        }
         body = {
             "roleAssignment": {
+                "identifier": f"fme_admin_{idx}_{int(time.time())}",
                 "resourceGroupIdentifier": "_all_project_level_resources",
                 "roleIdentifier": "_fme_administrator",
-                "principal": {
-                    "identifier": pid,
-                    "type": "USER",
-                },
+                "principal": clean_principal,
                 "disabled": False,
                 "managed": False,
             }
@@ -492,11 +493,37 @@ def restore_flag(flag_name=FLAG_NAME, env_id=None):
 # ------------------------------------------------------------------------------------------
 # Metrics & Experiments
 # ------------------------------------------------------------------------------------------
-def list_metrics():
-    r = req_retry("GET", f"{HARNESS_API}/fme/api/v4/metrics",
-                  headers=headers(), params={**fme_scope(), "limit": 100, "offset": 0})
-    r.raise_for_status()
-    return unwrap_items(r.json())
+def list_metrics(retries=12):
+    """List metrics in the current FME project, retrying while a brand-new workspace syncs."""
+    last_resp = None
+    for attempt in range(1, retries + 1):
+        r = req_retry("GET", f"{HARNESS_API}/fme/api/v4/metrics",
+                      headers=headers(), params={**fme_scope(), "limit": 20, "offset": 0})
+        if r.ok:
+            return unwrap_items(r.json())
+        last_resp = r
+        # A freshly created project can return 400 ("Invalid request") or 404 for a few seconds
+        # while the FME Metrics service syncs the new workspace. Try canonical v4 params too.
+        r2 = req_retry(
+            "GET",
+            f"{HARNESS_API}/fme/api/v4/metrics",
+            headers=headers(),
+            params={
+                "account_id": ACCOUNT_ID,
+                "organization_identifier": ORG_ID,
+                "project_identifier": project(),
+                "limit": 20,
+                "offset": 0,
+            },
+        )
+        if r2.ok:
+            return unwrap_items(r2.json())
+        last_resp = r2
+        if attempt < retries:
+            time.sleep(5)
+    raise RuntimeError(
+        f"list_metrics failed ({last_resp.status_code}): {last_resp.text[:400]}"
+    )
 
 
 def get_metric_by_name(name):
