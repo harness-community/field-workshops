@@ -510,29 +510,27 @@ def ensure_metric(spec):
     existing = get_metric_by_name(spec["name"])
     if existing:
         return existing
-    meta = load_meta()
-    user_tt_id = meta.get("user_tt_id")
-    tt_val = {"id": user_tt_id, "name": "user", "type": "TRAFFIC_TYPE"} if user_tt_id else "user"
     body = {
         "name": spec["name"],
         "description": spec["description"],
-        "trafficType": tt_val,
+        "trafficType": "user",
         "aggregation": spec["aggregation"],
         "format": spec["format"],
         "isPositive": spec["is_positive"],
         "spread": "PER",
-        "categories": spec.get("categories", []),
         "baseEventTypes": [
-            {"eventTypeId": spec["event_type"], "propertyFilters": [], "propertyForValue": None}
+            {"eventTypeId": spec["event_type"]}
         ],
     }
     r = req_retry("POST", f"{HARNESS_API}/fme/api/v4/metrics",
                   headers=headers(), params=fme_scope(), json=body)
     if not r.ok and r.status_code != 409:
-        # Retry with string trafficType if v4 schema prefers scalar
-        body["trafficType"] = "user"
-        r = req_retry("POST", f"{HARNESS_API}/fme/api/v4/metrics",
-                      headers=headers(), params=fme_scope(), json=body)
+        meta = load_meta()
+        user_tt_id = meta.get("user_tt_id")
+        if user_tt_id:
+            body["trafficType"] = {"id": user_tt_id, "name": "user", "type": "TRAFFIC_TYPE"}
+            r = req_retry("POST", f"{HARNESS_API}/fme/api/v4/metrics",
+                          headers=headers(), params=fme_scope(), json=body)
     if not r.ok and r.status_code != 409:
         raise RuntimeError(f"Failed creating metric {spec['name']} ({r.status_code}): {r.text[:300]}")
     found = get_metric_by_name(spec["name"])
@@ -582,10 +580,12 @@ def ensure_experiment(name=EXPERIMENT_NAME, flag_name=FLAG_NAME):
     sup_ms = ensure_precreated_metrics()
 
     now = datetime.datetime.now(datetime.timezone.utc)
-    start_iso = (now - datetime.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    end_iso = (now + datetime.timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    start_dt = now - datetime.timedelta(hours=1)
+    end_dt = now + datetime.timedelta(days=14)
+    start_iso = start_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    end_iso = end_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    payload = {
+    base_payload = {
         "name": name,
         "description": "Classic transfer form (off) vs QuickSend one-tap redesign (on). Task: send $20 to Alex Kim.",
         "hypothesis": "QuickSend gets more users to complete a transfer, faster, without increasing failed transfers.",
@@ -596,31 +596,29 @@ def ensure_experiment(name=EXPERIMENT_NAME, flag_name=FLAG_NAME):
         },
         "baselineTreatment": "off",
         "comparisonTreatments": ["on"],
-        "startAt": start_iso,
-        "endAt": end_iso,
-        "keyMetrics": [key_m["id"]],
-        "supportingMetrics": [m["id"] for m in sup_ms],
     }
-    r = req_retry(
-        "POST",
-        f"{HARNESS_API}/fme/api/v4/experiments",
-        headers=headers(),
-        params={**fme_scope(), "environment_id": env_id},
-        json=payload,
-    )
-    if not r.ok:
-        # Some builds expect metric objects [{'id': ...}] or epoch timestamps; try fallback shape
-        payload_alt = dict(payload)
-        payload_alt["keyMetrics"] = [{"id": key_m["id"]}]
-        payload_alt["supportingMetrics"] = [{"id": m["id"]} for m in sup_ms]
+    candidates = [
+        {**base_payload, "startAt": start_iso, "endAt": end_iso,
+         "keyMetrics": [key_m["id"]], "supportingMetrics": [m["id"] for m in sup_ms]},
+        {**base_payload, "startAt": int(start_dt.timestamp()), "endAt": int(end_dt.timestamp()),
+         "keyMetrics": [key_m["id"]], "supportingMetrics": [m["id"] for m in sup_ms]},
+        {**base_payload, "startAt": start_iso, "endAt": end_iso,
+         "keyMetrics": [{"id": key_m["id"]}], "supportingMetrics": [{"id": m["id"]} for m in sup_ms]},
+        {**base_payload, "startAt": int(start_dt.timestamp()), "endAt": int(end_dt.timestamp()),
+         "keyMetrics": [{"id": key_m["id"]}], "supportingMetrics": [{"id": m["id"]} for m in sup_ms]},
+    ]
+    r = None
+    for cand in candidates:
         r = req_retry(
             "POST",
             f"{HARNESS_API}/fme/api/v4/experiments",
             headers=headers(),
             params={**fme_scope(), "environment_id": env_id},
-            json=payload_alt,
+            json=cand,
         )
-    if not r.ok:
+        if r.ok or r.status_code == 409:
+            break
+    if not r.ok and r.status_code != 409:
         raise RuntimeError(f"Failed creating experiment {name} ({r.status_code}): {r.text[:350]}")
     exps = list_experiments(flag_name)
     return exps[0] if exps else r.json()
