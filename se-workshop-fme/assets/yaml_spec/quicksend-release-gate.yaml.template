@@ -93,9 +93,13 @@ pipeline:
                       spec:
                         script: |-
                           set -euo pipefail
+                          echo "Waiting 10s for QuickSend SDK to receive the new flag version..."
+                          sleep 10
                           echo "Sending <+pipeline.variables.synthetic_users> synthetic users to <+pipeline.variables.quicksend_url>..."
-                          curl -fsS -X POST "<+pipeline.variables.quicksend_url>/api/simulate?users=<+pipeline.variables.synthetic_users>&duration=15&reset=1"
+                          curl -fsS -X POST "<+pipeline.variables.quicksend_url>/api/simulate?users=<+pipeline.variables.synthetic_users>&duration=30&reset=1"
                           echo ""
+                          echo "Waiting 35s for SDK impressions and events to flush to FME..."
+                          sleep 35
                     environmentVariables: []
                     outputVariables: []
         tags: {}
@@ -118,7 +122,7 @@ pipeline:
                   type: FmeMetricCheck
                   name: metric check
                   identifier: metric_check
-                  timeout: 5m
+                  timeout: 7m
                   spec:
                     flagName: quicksend_redesign
                     environment: <+pipeline.variables.fme_environment>
