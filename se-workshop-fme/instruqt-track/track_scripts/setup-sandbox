@@ -1,0 +1,332 @@
+#!/usr/bin/env python3
+
+# Standard imports
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+# Third-party imports
+import jinja2
+import requests
+from kubernetes import config
+
+# Library-specific imports
+from pyharnessworkshop import harness, keycloak, utils
+
+######################## ADD ANY WORKSHOP SPECIFIC SETUP AT THE VERY BOTTOM ########################
+WORKSHOP_TYPE = "fme"
+################################## START OF DO NOT MODIFY SECTION ##################################
+
+# REQUIRED VARIABLES LIST
+HARNESS_ACCOUNT_ID = os.getenv("SE_WORKSHOP_ACCOUNT_ID")
+HARNESS_ORG_ID = os.getenv("SE_WORKSHOP_ORG_ID")
+HARNESS_PAT = os.getenv("SE_WORKSHOP_PAT")
+HARNESS_USER_GROUP = os.getenv("SE_WORKSHOP_USER_GRP_ID")
+KEYCLOAK_ENDPOINT = os.getenv("SE_WORKSHOP_KEYCLOAK_ENDPOINT")
+KEYCLOAK_REALM = os.getenv("SE_WORKSHOP_KEYCLOAK_REALM")
+KEYCLOAK_ADMIN_USER = os.getenv("SE_WORKSHOP_KEYCLOAK_ADMIN_USER")
+KEYCLOAK_ADMIN_PWD = os.getenv("SE_WORKSHOP_KEYCLOAK_ADMIN_PWD")
+
+print("We've only just begun...")
+
+# Wait for Instruqt bootstrap to complete
+while not os.path.isfile("/opt/instruqt/bootstrap/host-bootstrap-completed"):
+    print("Waiting for Instruqt to finish booting the virtual machine")
+    time.sleep(1)
+
+# Wait for the Kubernetes API server to become available
+utils.k8s.wait_for_kubernetes_api("http://localhost:8001/api")
+
+random_suffix = utils.misc.generate_random_suffix(5)
+harness_project = f"{WORKSHOP_TYPE}{random_suffix}"
+user_name = f"{WORKSHOP_TYPE}{random_suffix}"
+user_email = f"{user_name}@harness.io"
+user_pwd = utils.misc.generate_password()
+
+# Generate Keycloak Bearer Token
+keycloak_token = keycloak.auth.generate_keycloak_token(KEYCLOAK_ENDPOINT, KEYCLOAK_ADMIN_USER, KEYCLOAK_ADMIN_PWD)
+# Create workshop user in Keycloak Realm
+keycloak.user.create_keycloak_user(KEYCLOAK_ENDPOINT, KEYCLOAK_REALM, keycloak_token, user_email, user_name, user_pwd)
+
+# Create a Sandbox Project for the User in Harness
+harness.platform.create_harness_project(HARNESS_PAT, HARNESS_ACCOUNT_ID, HARNESS_ORG_ID, harness_project)
+harness_project_created = "true"
+
+# Add the workshop user to the Harness project as an admin
+harness.platform.invite_user_to_harness_project_loop(HARNESS_PAT, HARNESS_ACCOUNT_ID, HARNESS_ORG_ID, harness_project, user_email)
+
+utils.instruqt.set_agent_variable("HARNESS_USER", user_email)
+utils.instruqt.set_agent_variable("HARNESS_PWD", user_pwd)
+utils.instruqt.set_agent_variable("HARNESS_PRJ_ID", harness_project)
+utils.instruqt.set_agent_variable("HARNESS_PRJ_CREATED", harness_project_created)
+utils.instruqt.set_agent_variable("HARNESS_USER_NAME", user_name)
+################################## END OF DO NOT MODIFY SECTION ##################################
+
+############################# ADD ANY WORKSHOP SPECIFIC SETUP BELOW ##############################
+HARNESS_API = "https://app.harness.io"
+harness_path = "/opt/harness"
+fme_path = f"{harness_path}/fme"
+tf_path = f"{harness_path}/terraform"
+for d in (tf_path, f"{harness_path}/misc", fme_path):
+    os.makedirs(d, exist_ok=True)
+
+
+def run_with_retries(cmd, what, attempts=5, **kwargs):
+    for attempt in range(1, attempts + 1):
+        res = subprocess.run(cmd, capture_output=True, text=True, **kwargs)
+        if res.returncode == 0:
+            return res
+        print(f"{what}: attempt {attempt} of {attempts} failed: {(res.stdout + res.stderr).strip()[-800:]}")
+        time.sleep(5 * attempt)
+    raise RuntimeError(f"{what} failed after {attempts} attempts")
+
+
+# Clone field-workshops (main is canonical; falls back to se-workshop-fme branch pre-merge)
+print("Cloning field-workshops repo...")
+fw_url = "https://github.com/harness-community/field-workshops.git"
+run_with_retries(["git", "clone", "-q", "--depth", "1", fw_url, "field-workshops"], "Cloning field-workshops")
+if not os.path.isdir("field-workshops/se-workshop-fme/assets"):
+    shutil.rmtree("field-workshops")
+    run_with_retries(["git", "clone", "-q", "--depth", "1", "--branch", "se-workshop-fme", fw_url, "field-workshops"],
+                     "Cloning field-workshops (se-workshop-fme branch)")
+
+shutil.copytree("field-workshops/assets/terraform/fme-workshop/", tf_path, dirs_exist_ok=True)
+shutil.copytree("field-workshops/assets/kubernetes-manifests/v2/", f"{harness_path}/misc", dirs_exist_ok=True)
+shutil.copytree("field-workshops/se-workshop-fme/assets/app/", f"{fme_path}/app", dirs_exist_ok=True)
+shutil.copytree("field-workshops/se-workshop-fme/assets/k8s/", f"{fme_path}/k8s", dirs_exist_ok=True)
+shutil.copytree("field-workshops/se-workshop-fme/assets/yaml_spec/", f"{fme_path}/yaml_spec", dirs_exist_ok=True)
+shutil.copy("field-workshops/se-workshop-fme/assets/lib/fme_checks.py", fme_path)
+shutil.rmtree("field-workshops")
+
+sys.path.insert(0, fme_path)
+import fme_checks as fme  # noqa: E402
+
+# 1. Ensure the temp user has _fme_administrator alongside _project_admin
+fme.grant_fme_admin(harness_project)
+
+# 2. Discover FME workspace, Production-<project> environment and user traffic type, then mint SDK key
+print("Discovering FME workspace and environments...")
+meta = fme.discover_fme_project(harness_project)
+prod_env_id = meta["prod_env_id"]
+prod_env_name = meta["prod_env_name"]
+print(f"FME workspace={meta['ws_id']} prod_env={prod_env_name} ({prod_env_id})")
+
+sdk_key = fme.mint_sdk_key(meta["ws_id"], prod_env_id, name=f"quicksend-{harness_project}")
+print("Minted server-side FME SDK key.")
+
+# 3. Bootstrap local k3s namespace and Harness Delegate
+k3s_bootstrap = f"""\
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {harness_project}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: namespace-admin
+rules:
+- apiGroups: ["*"]
+  resources: ["*"]
+  verbs: ["*"]
+"""
+subprocess.run(["kubectl", "apply", "-f", "-"], input=k3s_bootstrap, text=True, check=True)
+
+template_file_path = f"{harness_path}/misc/harness-delegate.yaml.template"
+delegate_name = f"{harness_project}-delegate"
+delegate_image = harness.platform.get_latest_delegate_tag(HARNESS_PAT, HARNESS_ACCOUNT_ID)
+delegate_token = harness.platform.generate_delegate_token(
+    HARNESS_PAT, HARNESS_ACCOUNT_ID, HARNESS_ORG_ID, harness_project, f"{delegate_name}-token"
+)
+with open(template_file_path, "r") as file:
+    template = jinja2.Template(file.read())
+rendered_delegate = template.render(
+    delegate_name=delegate_name,
+    delegate_namespace=harness_project,
+    account_id=HARNESS_ACCOUNT_ID,
+    delegate_token=delegate_token,
+    delegate_image=delegate_image,
+)
+delegate_manifest = f"{harness_path}/misc/harness-delegate.yaml"
+with open(os.open(delegate_manifest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as file:
+    file.write(rendered_delegate)
+
+config.load_kube_config()
+utils.k8s.apply_k8s_manifests([delegate_manifest], user_name)
+
+# 5. Provision Harness Code repo, K8s connector and project variables via OpenTofu
+instruqt_sandbox_id = os.getenv("INSTRUQT_PARTICIPANT_ID") or random_suffix
+tofu_init_log = f"{harness_path}/misc/tofu_init.log"
+for attempt in range(1, 6):
+    init = subprocess.run(f"tofu -chdir={tf_path} init -no-color", shell=True, capture_output=True, text=True)
+    with open(tofu_init_log, "a") as log:
+        log.write(f"=== tofu init attempt {attempt} (exit {init.returncode}) ===\n{init.stdout}{init.stderr}\n")
+    if init.returncode == 0:
+        break
+    print(f"tofu init attempt {attempt} of 5 failed:\n{(init.stdout + init.stderr)[-1500:]}")
+    time.sleep(5 * attempt)
+else:
+    raise RuntimeError("tofu init failed after 5 attempts; see " + tofu_init_log)
+
+tfvars_file = f"{tf_path}/terraform.tfvars"
+tfvars_content = f"""\
+account_id          = "{HARNESS_ACCOUNT_ID}"
+org_id              = "{HARNESS_ORG_ID}"
+project_id          = "{harness_project}"
+api_key             = "{HARNESS_PAT}"
+delegate_selector   = "{delegate_name}"
+namespace           = "{harness_project}"
+instruqt_sandbox_id = "{instruqt_sandbox_id}"
+fme_env_id          = "{prod_env_id}"
+"""
+with open(os.open(tfvars_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as tfvars:
+    tfvars.write(tfvars_content)
+
+print("Running OpenTofu apply...")
+tofu_result = subprocess.run(
+    f"tofu -chdir={tf_path} apply -auto-approve -no-color", shell=True, capture_output=True, text=True
+)
+if tofu_result.returncode != 0:
+    print("OpenTofu apply failed:\n" + tofu_result.stdout[-2000:] + "\n" + tofu_result.stderr[-2000:])
+    raise RuntimeError("OpenTofu apply failed")
+tf_outputs = json.loads(
+    subprocess.run(f"tofu -chdir={tf_path} output -json", shell=True, capture_output=True, text=True, check=True).stdout
+)
+os.remove(tfvars_file)
+for name in os.listdir(tf_path):
+    if name.startswith("terraform.tfstate"):
+        os.chmod(os.path.join(tf_path, name), 0o600)
+
+# Seed QuickSend source into Harness Code so students can inspect src/server.js if curious
+repo_git_url = tf_outputs["repo_git_url"]["value"]
+seed_dir = tempfile.mkdtemp()
+shutil.copytree(f"{fme_path}/app", seed_dir, dirs_exist_ok=True)
+auth = base64.b64encode(f"harness:{HARNESS_PAT}".encode()).decode()
+for cmd in (
+    ["git", "init", "-q", "-b", "main"],
+    ["git", "add", "-A"],
+    ["git", "-c", "user.name=FME Workshop", "-c", "user.email=workshop@harness.io", "commit", "-q", "-m", "Seed quicksend"],
+):
+    subprocess.run(cmd, cwd=seed_dir, check=True)
+run_with_retries(
+    ["git", "-c", f"http.extraHeader=Authorization: Basic {auth}", "push", "-q", repo_git_url, "main"],
+    "Pushing quicksend to Harness Code",
+    cwd=seed_dir,
+)
+shutil.rmtree(seed_dir)
+print("Seeded quicksend repo into Harness Code.")
+
+# 6. Deploy QuickSend to local k3s on NodePort 30080 (with FME SDK key in a K8s Secret, never on argv)
+secret_doc = json.dumps({
+    "apiVersion": "v1",
+    "kind": "Secret",
+    "metadata": {"name": "quicksend-fme", "namespace": harness_project},
+    "type": "Opaque",
+    "stringData": {"sdk-key": sdk_key},
+})
+subprocess.run(["kubectl", "apply", "-f", "-"], input=secret_doc, text=True, check=True, capture_output=True)
+
+if fme.ghcr_image_is_public():
+    qs_image = fme.QUICKSEND_GHCR_IMAGE
+    host_app_dir = ""
+    print(f"Using public GHCR image {qs_image}")
+else:
+    print("Installing QuickSend npm dependencies once into /opt/harness/fme/app via node:24-alpine...")
+    qs_image = "node:24-alpine"
+    host_app_dir = f"{fme_path}/app"
+    npm_pod_spec = json.dumps({
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "metadata": {"name": "quicksend-deps-init", "namespace": harness_project},
+        "spec": {
+            "restartPolicy": "Never",
+            "containers": [{
+                "name": "npm-ci",
+                "image": "node:24-alpine",
+                "workingDir": "/app",
+                "command": ["sh", "-ec", "npm ci --omit=dev --no-audit --no-fund && chown -R 1000:1000 /app"],
+                "volumeMounts": [{"name": "app", "mountPath": "/app"}],
+            }],
+            "volumes": [{"name": "app", "hostPath": {"path": host_app_dir, "type": "Directory"}}],
+        },
+    })
+    for attempt in range(1, 5):
+        subprocess.run(["kubectl", "delete", "pod", "quicksend-deps-init", "-n", harness_project, "--ignore-not-found"],
+                       capture_output=True)
+        subprocess.run(["kubectl", "apply", "-f", "-"], input=npm_pod_spec, text=True, check=True)
+        wait_res = subprocess.run(
+            ["kubectl", "wait", "--for=jsonpath={.status.phase}=Succeeded", "pod/quicksend-deps-init",
+             "-n", harness_project, "--timeout=180s"],
+            capture_output=True, text=True,
+        )
+        if wait_res.returncode == 0 and os.path.isdir(f"{host_app_dir}/node_modules/@splitsoftware"):
+            subprocess.run(["kubectl", "delete", "pod", "quicksend-deps-init", "-n", harness_project, "--ignore-not-found"],
+                           capture_output=True)
+            break
+        logs = subprocess.run(["kubectl", "logs", "quicksend-deps-init", "-n", harness_project],
+                              capture_output=True, text=True).stdout
+        print(f"npm ci pod attempt {attempt} failed: {logs[-600:]}")
+        time.sleep(5 * attempt)
+    else:
+        raise RuntimeError("Failed to prepare QuickSend dependencies in /opt/harness/fme/app")
+
+with open(f"{fme_path}/k8s/quicksend.yaml.template") as f:
+    qs_tpl = jinja2.Template(f.read())
+qs_manifest = qs_tpl.render(
+    namespace=harness_project,
+    image=qs_image,
+    host_app_dir=host_app_dir,
+    fme_env_name=prod_env_name,
+    on_error_rate="0",
+)
+subprocess.run(["kubectl", "apply", "-f", "-"], input=qs_manifest, text=True, check=True)
+print("Waiting for QuickSend pod to become ready...")
+subprocess.run(["kubectl", "rollout", "status", "deployment/quicksend", "-n", harness_project, "--timeout=180s"], check=True)
+fme.wait_for_app_health(timeout_sec=90)
+print("QuickSend is live and connected to FME on port 30080.")
+
+# 7. Pre-create 3 metrics (time_to_send, transfer_failures, send_latency) now that FME workspace sync is warm;
+#    student creates transfer_completion in Lab 3
+fme.ensure_precreated_metrics()
+print("Pre-created 3 FME metrics (time_to_send, transfer_failures, send_latency).")
+
+# 8. Pre-create starter quicksend_release_gate pipeline
+fme.upsert_pipeline(fme.render_pipeline_yaml(solved=False))
+print("Pre-created starter quicksend_release_gate pipeline.")
+
+# 8. Confirm delegate registration and K8s connector connectivity
+print("Waiting for the delegate pod to be ready...")
+subprocess.run(["kubectl", "rollout", "status", f"deployment/{delegate_name}", "-n", harness_project, "--timeout=600s"], check=True)
+
+print("Testing the Workshop K8s connector through the delegate...")
+deadline = time.time() + 600
+scope = {"accountIdentifier": HARNESS_ACCOUNT_ID, "orgIdentifier": HARNESS_ORG_ID, "projectIdentifier": harness_project}
+headers = {"x-api-key": HARNESS_PAT, "Load-From-Cache": "false"}
+while True:
+    try:
+        resp = requests.post(f"{HARNESS_API}/ng/api/connectors/testConnection/workshop_k8s",
+                             headers=headers, params=scope, timeout=120)
+        status = (resp.json().get("data") or {}).get("status") if resp.ok else None
+        detail = resp.text[:300]
+    except (requests.RequestException, ValueError) as exc:
+        status, detail = None, str(exc)
+    if status == "SUCCESS":
+        print("Workshop K8s connector: SUCCESS")
+        break
+    if time.time() > deadline:
+        raise RuntimeError(f"The Workshop K8s connector never passed its test: {detail}")
+    print(f"  not yet ({status or 'no status'}); retrying in 15s")
+    time.sleep(15)
+
+# 9. Export variables used in assignment instructions and backup YAML
+utils.instruqt.set_agent_variable("HARNESS_ORG_ID", HARNESS_ORG_ID)
+utils.instruqt.set_agent_variable("FME_ENV_NAME", prod_env_name)
+utils.instruqt.set_agent_variable("FME_ENV_ID", prod_env_id)
+utils.instruqt.set_agent_variable("DELEGATE", delegate_name)
+
+print("FME workshop setup complete!")

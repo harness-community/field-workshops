@@ -24,6 +24,7 @@ This repo holds two things:
 | DevSecOps | [`se-workshop-devsecops`](se-workshop-devsecops) | CI, CD, STO, OPA, CV | Active, tested nightly |
 | Software Delivery Agent | [`se-workshop-sda`](se-workshop-sda) | AI-driven CI/CD, 2-hour intro | Active, tested nightly |
 | Software Delivery Agent (日本語) | [`se-workshop-sda`](se-workshop-sda) | Japanese copy of the SDA workshop | Active, tested nightly |
+| Feature Management & Experimentation | [`se-workshop-fme`](se-workshop-fme) | Progressive delivery, experimentation, and automated release gates | New |
 | CD Test Drive | [`harness-cd-test-drive`](harness-cd-test-drive) | 20-minute self-serve CD lab | Active, tested nightly |
 | Open Lab | [`se-workshop-open-lab`](se-workshop-open-lab) | 6-hour free play: a ready project, cluster and four apps, no steps | New |
 | IaCM (AWS, GCP, Azure) | [`se-workshop-iacm`](se-workshop-iacm) | Infrastructure as Code Management | Active, tested nightly |
@@ -59,6 +60,12 @@ is a template for starting a new workshop.
 3. Deploy with the Agent: Service, Environment, Infrastructure and a rolling deploy
 4. Ship Safely: a canary with health checks and automatic rollback
 5. Guardrails: a policy blocks the deploy until the agent adds an approval
+
+### Feature Management & Experimentation
+1. First Flag & Individual Targeting: create a multi-treatment flag and release to QA only
+2. Percentage Rollout & Instant Kill Switch: ramp traffic to 20/80, observe an error spike, and kill the flag
+3. Experimentation & Metrics: create a conversion metric, analyze 300 simulated users across 4 KPIs, and launch an experiment
+4. Automated Release Gate: use Harness AI to wire `FmeMetricCheck` and conditional `FmeFlagKill` into a release pipeline
 
 ### CD Test Drive
 1. Explore Your CD Pipeline
@@ -114,6 +121,7 @@ Each track folder maps to one Instruqt track in the `harness-se` organization:
 | `se-workshop-devsecops` | `se-workshop-devsecops/instruqt-track` |
 | `se-workshop-sda` | `se-workshop-sda/instruqt-track` |
 | `se-workshop-sda-ja` | `se-workshop-sda/instruqt-track-ja` |
+| `se-workshop-fme` | `se-workshop-fme/instruqt-track` |
 | `harness-cd-test-drive` | `harness-cd-test-drive/instruqt-track` |
 | `se-workshop-open-lab` | `se-workshop-open-lab/instruqt-track` |
 | `se-workshop-iacm-aws-1-2-aws` | `se-workshop-iacm/instruqt-tracks/aws` |

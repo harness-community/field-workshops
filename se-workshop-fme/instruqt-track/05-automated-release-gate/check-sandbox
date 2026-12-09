@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+
+import sys
+import yaml
+
+sys.path.insert(0, "/opt/harness/fme")
+import fme_checks as fme  # noqa: E402
+
+meta = fme.load_meta()
+started_ms = meta.get("lab4_started_ms", 0)
+env_name = meta.get("prod_env_name", "Production")
+
+raw_yaml = fme.get_pipeline(fme.PIPELINE_ID)
+if not raw_yaml:
+    fme.fail(f"Pipeline '{fme.PIPELINE_ID}' was not found in your project.")
+
+step_types = fme.collect_step_types(yaml.safe_load(raw_yaml) or {})
+if "FmeMetricCheck" not in step_types:
+    fme.fail(
+        f"Pipeline '{fme.PIPELINE_ID}' does not have an FmeMetricCheck step yet (found step types: {sorted(step_types)}). "
+        "Ask Harness AI or paste the backup YAML, then click Save."
+    )
+if "FmeFlagKill" not in step_types:
+    fme.fail(
+        f"Pipeline '{fme.PIPELINE_ID}' does not have an FmeFlagKill step yet (found step types: {sorted(step_types)}). "
+        "Ask Harness AI or paste the backup YAML, then click Save."
+    )
+
+runs = fme.list_recent_executions(fme.PIPELINE_ID, size=10)
+matching_runs = [
+    r for r in runs
+    if (r.get("startTs") or 0) >= started_ms and r.get("status") in fme.PASSED
+]
+if not matching_runs:
+    in_flight = [r for r in runs if r.get("status") in fme.IN_PROGRESS]
+    if in_flight:
+        fme.fail("Your quicksend_release_gate pipeline is still running — wait for it to finish, then click Check.")
+    fme.fail("Run the updated quicksend_release_gate pipeline and wait for it to complete before clicking Check.")
+
+defn = fme.get_flag_def(fme.FLAG_NAME)
+if not fme.is_flag_killed(defn):
+    fme.fail(
+        f"The pipeline ran, but '{fme.FLAG_NAME}' is not killed in '{env_name}'. "
+        "Make sure 'metric check' ignores failure (Ignore) and 'kill flag' runs when metric_check status is IGNORE_FAILED."
+    )
+
+flow = fme.wait_for_flow_treatment("qa-alice", "off", timeout_sec=30)
+if not flow or flow.get("treatment") != "off":
+    fme.fail(f"Expected QuickSend to serve 'off' (Classic) to qa-alice after the kill switch, got: {flow}")
+
+print("Lab 4 check passed: FmeMetricCheck caught the bad release and FmeFlagKill rolled everyone back to Classic.")

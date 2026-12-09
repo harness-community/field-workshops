@@ -1,0 +1,43 @@
+slug: se-workshop-fme
+id: ytal2gxra1df
+title: 'Harness Feature Management & Experimentation: Hands-On Workshop'
+teaser: Ship behind a flag, target and restyle live, measure statistical impact, and
+  let an automated Metric Check gate pull the kill switch on a bad release.
+description: |2-
+
+  ![](https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/assets/images/harness_white-logo.png)
+
+  In this workshop you separate **deploy** from **release** using Harness Feature
+  Management & Experimentation (FME) on **QuickSend**, a live send-money web app
+  already deployed in your sandbox:
+
+    - Ship dark behind a feature flag, target individual users, and restyle the UI live with dynamic config
+    - Roll out 50/50 with sticky bucketing, watch live traffic across both arms, and test the 2 a.m. kill switch
+    - Define conversion and guardrail metrics, run a statistical A/B experiment, and summarize results with AI
+    - Have Harness AI wire an FME Metric Check and automatic Kill Switch into your release pipeline, then watch it catch a faulty release
+icon: https://raw.githubusercontent.com/harness-community/field-workshops/harness-se/assets/modules/ff.png
+tags:
+- ai
+- k3s
+- experimentation
+- workshop
+- feature-flags
+- fme
+owner: harness-se
+developers:
+- sean.carolan@harness.io
+maintenance: true
+show_timer: true
+skipping_enabled: true
+idle_timeout: 1800
+timelimit: 10800
+lab_config:
+  sidebar_enabled: true
+  feedback_recap_enabled: true
+  feedback_tab_enabled: false
+  loadingMessages: true
+  override_challenge_layout: false
+  hideStopButton: false
+  default_layout_sidebar_size: 33
+checksum: "18108226731584927092"
+enhanced_loading: false
