@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+
+import sys
+
+sys.path.insert(0, "/opt/harness/fme")
+import fme_checks as fme  # noqa: E402
+
+fme.upsert_pipeline(fme.render_pipeline_yaml(solved=True))
+summary = fme.run_pipeline_and_wait(fme.PIPELINE_ID, timeout_sec=1800)
+print(f"App results after release gate: {fme.app_results()}")
+flow = fme.wait_for_flow_treatment("qa-alice", "off", timeout_sec=45)
+print(f"Solved Lab 4: status={summary.get('status')} qa-alice flow={flow}")

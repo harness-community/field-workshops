@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+
+import sys
+
+sys.path.insert(0, "/opt/harness/fme")
+import fme_checks as fme  # noqa: E402
+
+fme.upsert_flag_def(
+    flag_name=fme.FLAG_NAME,
+    on_keys=["qa-alice", "qa-bob"],
+    on_config='{"accent":"#e8476a","cta":"Pay now"}',
+    on_pct=0,
+)
+fme.restore_flag(fme.FLAG_NAME)
+flow = fme.wait_for_flow_treatment("qa-alice", "on", timeout_sec=45)
+print(f"Solved Lab 1: qa-alice flow={flow}")

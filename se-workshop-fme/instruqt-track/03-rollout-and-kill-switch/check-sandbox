@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+
+import sys
+
+sys.path.insert(0, "/opt/harness/fme")
+import fme_checks as fme  # noqa: E402
+
+meta = fme.load_meta()
+env_name = meta.get("prod_env_name", "Production")
+
+defn = fme.get_flag_def(fme.FLAG_NAME)
+if not defn:
+    fme.fail(f"'{fme.FLAG_NAME}' has no definition in '{env_name}'.")
+
+if fme.is_flag_killed(defn):
+    fme.fail(
+        f"'{fme.FLAG_NAME}' is still killed in '{env_name}'. "
+        f"Click Restore in the top right so your 50/50 split is active for Lab 3."
+    )
+
+alloc = {b.get("treatment"): b.get("size", 0) for b in (defn.get("defaultRule") or [])}
+if alloc.get("on") != 50 or alloc.get("off") != 50:
+    fme.fail(
+        f"Set the Default rule in '{env_name}' to a percentage split of 50% 'on' and 50% 'off' "
+        f"(currently: {alloc})."
+    )
+
+res = fme.app_results()
+arms = {a.get("treatment"): a for a in (res.get("arms") or [])}
+if not arms.get("on", {}).get("viewers") or not arms.get("off", {}).get("viewers"):
+    fme.fail(
+        "Open the 'Live Results' tab and click '▶ Simulate 50 Users' so traffic hits both the 'on' and 'off' arms."
+    )
+
+print(f"Lab 2 check passed: 50/50 active and both arms have traffic ({arms}).")

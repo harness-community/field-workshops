@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+
+import sys
+
+sys.path.insert(0, "/opt/harness/fme")
+import fme_checks as fme  # noqa: E402
+
+m = fme.ensure_completion_metric()
+exp = fme.ensure_experiment()
+print(f"Solved Lab 3: metric={m.get('id')} experiment={exp.get('id')}")

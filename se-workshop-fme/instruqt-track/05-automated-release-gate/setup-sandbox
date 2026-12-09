@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+
+import sys
+import time
+
+sys.path.insert(0, "/opt/harness/fme")
+import fme_checks as fme  # noqa: E402
+
+fme.save_meta({"lab4_started_ms": int(time.time() * 1000)})
+fme.ensure_precreated_metrics()
+if not fme.get_pipeline():
+    fme.upsert_pipeline(fme.render_pipeline_yaml(solved=False))
+else:
+    fme.pin_delegate()
+
+# Deploy the faulty build of QuickSend (50% error rate on the "on" treatment only)
+fme.set_app_error_rate("0.5")
+# Give the fresh pod's Split SDK time to finish its Ably SSE streaming handshake
+# so any immediate flag mutation in Stage 1 arrives via real-time push (no CDN lag).
+time.sleep(15)
+print("Lab 4 setup complete: QuickSend ON_ERROR_RATE=0.5 is live.")

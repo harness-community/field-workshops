@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+
+import sys
+
+sys.path.insert(0, "/opt/harness/fme")
+import fme_checks as fme  # noqa: E402
+
+fme.upsert_flag_def(
+    flag_name=fme.FLAG_NAME,
+    on_keys=["qa-alice", "qa-bob"],
+    on_config='{"accent":"#00ADE4","cta":"Send"}',
+    on_pct=50,
+)
+# Exercise kill -> restore lifecycle, then drive synthetic users across the 50/50 split
+fme.kill_flag(fme.FLAG_NAME)
+fme.wait_for_flow_treatment("qa-alice", "off", timeout_sec=30)
+fme.restore_flag(fme.FLAG_NAME)
+fme.wait_for_flow_treatment("qa-alice", "on", timeout_sec=30)
+sim = fme.simulate_traffic(users=60, duration=4, reset=True, prefix="lab2")
+print(f"Solved Lab 2: 50/50 restored and simulated {sim}")

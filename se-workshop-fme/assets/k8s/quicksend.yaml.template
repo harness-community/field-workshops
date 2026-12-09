@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quicksend
+  namespace: {{ namespace }}
+  labels:
+    app: quicksend
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: quicksend
+  template:
+    metadata:
+      labels:
+        app: quicksend
+    spec:
+      containers:
+        - name: quicksend
+          image: {{ image }}
+{% if host_app_dir %}
+          workingDir: /app
+          command: ["node", "src/server.js"]
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          volumeMounts:
+            - name: app-src
+              mountPath: /app
+              readOnly: true
+{% endif %}
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: PORT
+              value: "8080"
+            - name: FME_SDK_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: quicksend-fme
+                  key: sdk-key
+            - name: FLAG_NAME
+              value: "quicksend_redesign"
+            - name: TRAFFIC_TYPE
+              value: "user"
+            - name: ENV_NAME
+              value: "{{ fme_env_name }}"
+            - name: APP_VERSION
+              value: "0.2.2"
+            - name: WORKSHOP_MODE
+              value: "1"
+            - name: ON_ERROR_RATE
+              value: "{{ on_error_rate }}"
+            - name: ON_LATENCY_MS
+              value: "0"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+{% if host_app_dir %}
+      volumes:
+        - name: app-src
+          hostPath:
+            path: {{ host_app_dir }}
+            type: Directory
+{% endif %}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: quicksend
+  namespace: {{ namespace }}
+  labels:
+    app: quicksend
+spec:
+  type: NodePort
+  selector:
+    app: quicksend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080

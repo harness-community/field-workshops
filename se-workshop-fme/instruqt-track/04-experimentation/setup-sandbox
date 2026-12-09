@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+
+import sys
+import time
+
+sys.path.insert(0, "/opt/harness/fme")
+import fme_checks as fme  # noqa: E402
+
+# Ensure the flag is un-killed at 50/50 WITHOUT creating a new version if it already matches
+defn = fme.get_flag_def(fme.FLAG_NAME)
+alloc = {b.get("treatment"): b.get("size", 0) for b in ((defn or {}).get("defaultRule") or [])}
+if not defn or alloc.get("on") != 50 or alloc.get("off") != 50:
+    fme.upsert_flag_def(
+        flag_name=fme.FLAG_NAME,
+        on_keys=["qa-alice", "qa-bob"],
+        on_config='{"accent":"#00ADE4","cta":"Send"}',
+        on_pct=50,
+    )
+    time.sleep(4)
+if defn and fme.is_flag_killed(defn):
+    fme.restore_flag(fme.FLAG_NAME)
+    time.sleep(4)
+
+# Seed 300 synthetic users across the clean 50/50 version so impressions & events flush to FME
+sim = fme.simulate_traffic(users=300, duration=15, reset=True, prefix="lab3")
+print(f"Lab 3 setup seeded 300 synthetic users: {sim}")

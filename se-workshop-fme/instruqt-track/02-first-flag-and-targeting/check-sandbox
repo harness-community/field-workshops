@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+
+import json
+import sys
+
+sys.path.insert(0, "/opt/harness/fme")
+import fme_checks as fme  # noqa: E402
+
+meta = fme.load_meta()
+env_name = meta.get("prod_env_name", "Production")
+
+ff = fme.get_flag(fme.FLAG_NAME)
+if not ff:
+    fme.fail(f"Feature flag '{fme.FLAG_NAME}' was not found in your project. Create it with traffic type 'user'.")
+
+defn = fme.get_flag_def(fme.FLAG_NAME)
+if not defn:
+    fme.fail(
+        f"'{fme.FLAG_NAME}' has no rollout definition in '{env_name}' yet. "
+        f"Select '{env_name}', initiate the environment, and click Save changes."
+    )
+
+if fme.is_flag_killed(defn):
+    fme.fail(f"'{fme.FLAG_NAME}' is currently killed in '{env_name}'. Click Restore so your targeting rules are active.")
+
+treatments = {t.get("name"): t for t in (defn.get("treatments") or [])}
+if "on" not in treatments or "off" not in treatments:
+    fme.fail(f"'{fme.FLAG_NAME}' should define both 'on' and 'off' treatments in '{env_name}'.")
+
+on_t = treatments["on"]
+on_keys = set(on_t.get("keys") or [])
+if "qa-alice" not in on_keys:
+    fme.fail(
+        f"Add 'qa-alice' to Individual Targets for treatment 'on' in '{env_name}' and save changes "
+        f"(found keys: {sorted(on_keys) or 'none'})."
+    )
+
+raw_cfg = on_t.get("configurations")
+if not raw_cfg:
+    fme.fail(
+        'Add Dynamic Configuration JSON on treatment "on" (for example {"accent":"#e8476a","cta":"Pay now"}) and save changes.'
+    )
+try:
+    parsed_cfg = json.loads(raw_cfg)
+except ValueError:
+    fme.fail(f"The Dynamic Configuration on treatment 'on' is not valid JSON: {raw_cfg}")
+
+if not isinstance(parsed_cfg, dict) or (
+    parsed_cfg.get("accent", "#00ADE4") == "#00ADE4" and parsed_cfg.get("cta", "Send") == "Send"
+):
+    fme.fail(
+        'Change either "accent" (e.g. "#e8476a") or "cta" (e.g. "Pay now") in the "on" Dynamic Configuration so QuickSend restyles live.'
+    )
+
+flow = fme.wait_for_flow_treatment("qa-alice", "on", timeout_sec=30)
+if not flow or flow.get("treatment") != "on":
+    fme.fail(f"QuickSend did not evaluate 'qa-alice' to treatment 'on' yet (got: {flow}). Wait a few seconds and click Check again.")
+
+print("Lab 1 check passed: quicksend_redesign targets qa-alice with custom dynamic config.")
