@@ -124,11 +124,11 @@ pipeline:
                   type: FmeMetricCheck
                   name: metric check
                   identifier: metric_check
-                  timeout: 11m
+                  timeout: 23m
                   spec:
                     flagName: quicksend_redesign
                     environment: <+pipeline.variables.fme_environment>
-                    lookbackWindow: 20m
+                    lookbackWindow: 35m
                     metrics:
                       - ref: transfer_failures
                     failureCriteria:

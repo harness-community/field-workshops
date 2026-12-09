@@ -878,7 +878,7 @@ def collect_step_types(node):
     return found
 
 
-def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=1080):
+def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=1800):
     r = req_retry(
         "POST",
         f"{HARNESS_API}/pipeline/api/pipeline/execute/{pipeline_id}",

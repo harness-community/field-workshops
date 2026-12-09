@@ -67,7 +67,7 @@ Ask Harness AI to wire the Metric Check and Kill Switch
 ```
 In the quicksend_release_gate pipeline, inside the feature_check Custom stage right after the let_events_land Wait step, add two steps:
 
-1. An FmeMetricCheck step named "metric check" (identifier metric_check, timeout 11m) for flagName quicksend_redesign and environment <+pipeline.variables.fme_environment>, with lookbackWindow 20m, metrics list containing ref transfer_failures, and Jexl failureCriteria condition:
+1. An FmeMetricCheck step named "metric check" (identifier metric_check, timeout 23m) for flagName quicksend_redesign and environment <+pipeline.variables.fme_environment>, with lookbackWindow 35m, metrics list containing ref transfer_failures, and Jexl failureCriteria condition:
 <+metric("transfer_failures").treatment("on").mean> > 0.02
 Set its failureStrategies on AllErrors to Ignore so the pipeline can proceed to the kill step when the metric check fails.
 
@@ -210,11 +210,11 @@ pipeline:
                   type: FmeMetricCheck
                   name: metric check
                   identifier: metric_check
-                  timeout: 11m
+                  timeout: 23m
                   spec:
                     flagName: quicksend_redesign
                     environment: <+pipeline.variables.fme_environment>
-                    lookbackWindow: 20m
+                    lookbackWindow: 35m
                     metrics:
                       - ref: transfer_failures
                     failureCriteria:
@@ -248,7 +248,7 @@ Run the gate and watch it catch the bad release
 ===
 
 1) Click **Run** (top right) → **Run Pipeline**
-2) Watch the execution progress (~6–10 minutes total — `metric check` exits immediately as soon as the failure threshold triggers):
+2) Watch the execution progress (~6–15 minutes depending on the next FME metric calculation window — `metric check` exits immediately as soon as the failure threshold triggers; while waiting, feel free to explore the [button label="Live Results" variant="success"](tab-2) tab or read ahead):
    - **`feature rollout`** restores the 50/50 split (check [button label="QuickSend" variant="success"](tab-1) — targeted users see QuickSend again)
    - **`traffic`** drives 250 users against the faulty release (open [button label="Live Results" variant="success"](tab-2) to see `⚠ failed transfers` climbing on the QuickSend arm!)
    - **`feature check`** waits 3 minutes for events to land, runs **`metric check`**, detects `transfer_failures > 0.02` on `on`, and triggers **`kill flag`**!
