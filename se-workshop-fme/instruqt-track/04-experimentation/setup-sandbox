@@ -21,6 +21,19 @@ if defn and fme.is_flag_killed(defn):
     fme.restore_flag(fme.FLAG_NAME)
     time.sleep(4)
 
-# Seed 300 synthetic users across the clean 50/50 version so impressions & events flush to FME
-sim = fme.simulate_traffic(users=300, duration=15, reset=True, prefix="lab3")
-print(f"Lab 3 setup seeded 300 synthetic users: {sim}")
+# Seed 900 synthetic users across the clean 50/50 version so impressions & events flush to FME.
+# FME shows no results until EVERY treatment reaches the minimum sample size (default 355),
+# so ~450 per arm is needed; 300 users (~150 per arm) only ever showed "Needs more data".
+# The app caps one simulate call at 500 users, so seed in two batches with distinct key prefixes.
+# Keys are fixed per prefix (synth-lab3-N, synth-lab3b-N), so every sandbox reuses the same MTKs.
+MIN_PER_ARM = 355
+arms = {}
+for i, prefix in enumerate(("lab3", "lab3b")):
+    sim = fme.simulate_traffic(users=450, duration=20, reset=(i == 0), prefix=prefix)
+    for t, b in (sim.get("byTreatment") or {}).items():
+        arms[t] = arms.get(t, 0) + b.get("users", 0)
+    print(f"Lab 3 setup seeded batch {prefix}: {sim}")
+print(f"Lab 3 setup users per treatment: {arms}")
+short = [t for t in ("on", "off") if arms.get(t, 0) < MIN_PER_ARM]
+if short:
+    print(f"WARNING: {short} below FME's minimum sample size {MIN_PER_ARM}; results will say 'Needs more data'")
