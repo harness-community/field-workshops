@@ -31,8 +31,7 @@ tags:
 - open-lab
 - kubernetes
 owner: harness-se
-developers:
-- sean.carolan@harness.io
+developers: []
 show_timer: true
 idle_timeout: 1800
 timelimit: 21600

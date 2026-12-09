@@ -19,7 +19,6 @@ tags: []
 owner: harness-se
 developers:
 - hakan.seber@harness.io
-- sean.carolan@harness.io
 show_timer: true
 skipping_enabled: true
 idle_timeout: 3600

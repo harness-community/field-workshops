@@ -17,7 +17,6 @@ tags: []
 owner: harness-se
 developers:
 - joseph.titra@harness.io
-- sean.carolan@harness.io
 show_timer: true
 idle_timeout: 3600
 timelimit: 10800
