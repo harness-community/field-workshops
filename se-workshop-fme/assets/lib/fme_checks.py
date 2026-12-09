@@ -55,7 +55,9 @@ PRECREATED_METRICS = [
         "aggregation": "AVERAGE",
         "format": "SECONDS",
         "is_positive": False,
-        "categories": [],
+        # Guardrail is FME's only metric category, and the Create experiment form has no
+        # supporting-metric picker, so this is how time_to_send shows up on a student's experiment.
+        "categories": [{"name": "Guardrail metrics"}],
     },
     {
         "name": "transfer_failures",
@@ -621,6 +623,8 @@ def ensure_metric(spec):
                 "baseEventTypes": [
                     {"eventTypeId": spec["event_type"]}
                 ],
+                # Metric category (not a tag): "Guardrail metrics" puts it on every experiment's guardrails
+                "categories": spec["categories"],
             }
             r = req_retry("POST", f"{HARNESS_API}/fme/api/v4/metrics",
                           headers=headers(), params=fme_scope(), json=body)
