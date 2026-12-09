@@ -878,7 +878,7 @@ def collect_step_types(node):
     return found
 
 
-def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=600):
+def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=900):
     r = req_retry(
         "POST",
         f"{HARNESS_API}/pipeline/api/pipeline/execute/{pipeline_id}",
@@ -894,6 +894,7 @@ def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=600):
 
     print(f"Started pipeline {pipeline_id}: execution {plan_id}")
     deadline = time.time() + timeout_sec
+    ticks = 0
     while time.time() < deadline:
         rs = req_retry(
             "GET",
@@ -909,6 +910,9 @@ def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=600):
                 return summary
             if status and status not in IN_PROGRESS:
                 raise RuntimeError(f"Pipeline execution {plan_id} ended with status {status}")
+            ticks += 1
+            if ticks % 6 == 0:
+                print(f"  pipeline {plan_id} still {status}...")
         time.sleep(10)
     raise RuntimeError(f"Timed out waiting for pipeline execution {plan_id}")
 
