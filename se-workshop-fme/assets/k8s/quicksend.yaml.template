@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: quicksend
-          image: {{ image }}
+          image: "{{ image }}"
 {% if host_app_dir %}
           workingDir: /app
           command: ["node", "src/server.js"]
@@ -48,8 +48,6 @@ spec:
               value: "user"
             - name: ENV_NAME
               value: "{{ fme_env_name }}"
-            - name: APP_VERSION
-              value: "0.2.2"
             - name: WORKSHOP_MODE
               value: "1"
             - name: ON_ERROR_RATE

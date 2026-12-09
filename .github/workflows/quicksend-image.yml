@@ -3,7 +3,7 @@ name: quicksend-image
 
 on:
   push:
-    branches: [main, se-workshop-fme]
+    branches: [main]
     paths:
       - 'se-workshop-fme/assets/app/**'
       - '.github/workflows/quicksend-image.yml'
@@ -31,6 +31,21 @@ jobs:
       - run: npm ci
       - run: npm test
 
+      # The version comes from package.json. Live sandboxes pull a pinned tag
+      # (QUICKSEND_GHCR_IMAGE in assets/lib/fme_checks.py), so never overwrite one:
+      # bump package.json for every app change, then bump the pin to match.
+      - name: Read version and refuse to overwrite a published tag
+        id: ver
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/quicksend
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if docker manifest inspect "$IMAGE:$v" >/dev/null 2>&1; then
+            echo "::error::$IMAGE:$v is already published. Bump the version in se-workshop-fme/assets/app/package.json."
+            exit 1
+          fi
+
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -41,13 +56,11 @@ jobs:
         with:
           context: se-workshop-fme/assets/app
           push: true
-          build-args: APP_VERSION=0.2.2
+          build-args: APP_VERSION=${{ steps.ver.outputs.version }}
           tags: |
-            ghcr.io/${{ github.repository_owner }}/quicksend:0.2.2
-            ghcr.io/${{ github.repository_owner }}/quicksend:0.2.1
-            ghcr.io/${{ github.repository_owner }}/quicksend:0.2.0
+            ghcr.io/${{ github.repository_owner }}/quicksend:${{ steps.ver.outputs.version }}
             ghcr.io/${{ github.repository_owner }}/quicksend:latest
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=QuickSend sample app for the Harness FME workshop
-            org.opencontainers.image.version=0.2.2
+            org.opencontainers.image.version=${{ steps.ver.outputs.version }}

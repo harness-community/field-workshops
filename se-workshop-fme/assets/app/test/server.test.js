@@ -139,6 +139,14 @@ test('event stream sends current results on connect', async () => {
   assert.match(Buffer.from(value).toString(), /^data: \{"arms":/);
 });
 
+test('ON_ERROR_RATE outside 0..1 is clamped instead of silently ignored', () => {
+  assert.equal(loadConfig({ ON_ERROR_RATE: '0.5' }).onErrorRate, 0.5);
+  assert.equal(loadConfig({ ON_ERROR_RATE: 'None' }).onErrorRate, 0);
+  assert.equal(loadConfig({ ON_ERROR_RATE: '25' }).onErrorRate, 1);
+  assert.equal(loadConfig({}).onErrorRate, 0);
+  assert.equal(loadConfig({ FME_SDK_KEY: ' abc\n' }).sdkKey, 'abc');
+});
+
 test('dynamic config falls back safely', () => {
   assert.deepEqual(resolveLook('{"accent":"#ff0000","cta":"Pay"}'), { accent: '#ff0000', cta: 'Pay' });
   assert.deepEqual(resolveLook('not json'), { accent: '#00ADE4', cta: 'Send' });
@@ -177,6 +185,12 @@ test('WORKSHOP_MODE=1 shows Test Bench on /results and enables /api/simulate and
 
     const beforeReset = await (await fetch(`${wBase}/api/results`)).json();
     assert.ok(beforeReset.arms.length > 0);
+
+    // Re-running over the same key pool repeats each key's outcome, so the
+    // tallies don't drift toward 100% completion on both arms.
+    await fetch(`${wBase}/api/simulate?users=24&duration=0`, { method: 'POST' });
+    const rerun = await (await fetch(`${wBase}/api/results`)).json();
+    assert.deepEqual(rerun.arms, beforeReset.arms);
 
     const rst = await fetch(`${wBase}/api/reset`, { method: 'POST' });
     assert.equal(rst.status, 200);

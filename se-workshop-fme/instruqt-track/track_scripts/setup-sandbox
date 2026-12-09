@@ -86,14 +86,10 @@ def run_with_retries(cmd, what, attempts=5, **kwargs):
     raise RuntimeError(f"{what} failed after {attempts} attempts")
 
 
-# Clone field-workshops (main is canonical; falls back to se-workshop-fme branch pre-merge)
+# Clone field-workshops main (canonical source for every runtime asset)
 print("Cloning field-workshops repo...")
 fw_url = "https://github.com/harness-community/field-workshops.git"
 run_with_retries(["git", "clone", "-q", "--depth", "1", fw_url, "field-workshops"], "Cloning field-workshops")
-if not os.path.isdir("field-workshops/se-workshop-fme/assets"):
-    shutil.rmtree("field-workshops")
-    run_with_retries(["git", "clone", "-q", "--depth", "1", "--branch", "se-workshop-fme", fw_url, "field-workshops"],
-                     "Cloning field-workshops (se-workshop-fme branch)")
 
 shutil.copytree("field-workshops/assets/terraform/fme-workshop/", tf_path, dirs_exist_ok=True)
 shutil.copytree("field-workshops/assets/kubernetes-manifests/v2/", f"{harness_path}/misc", dirs_exist_ok=True)
@@ -159,7 +155,7 @@ with open(os.open(delegate_manifest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o60
 config.load_kube_config()
 utils.k8s.apply_k8s_manifests([delegate_manifest], user_name)
 
-# 5. Provision Harness Code repo, K8s connector and project variables via OpenTofu
+# 4. Provision Harness Code repo, K8s connector and project variables via OpenTofu
 instruqt_sandbox_id = os.getenv("INSTRUQT_PARTICIPANT_ID") or random_suffix
 tofu_init_log = f"{harness_path}/misc/tofu_init.log"
 for attempt in range(1, 6):
@@ -221,7 +217,7 @@ run_with_retries(
 shutil.rmtree(seed_dir)
 print("Seeded quicksend repo into Harness Code.")
 
-# 6. Deploy QuickSend to local k3s on NodePort 30080 (with FME SDK key in a K8s Secret, never on argv)
+# 5. Deploy QuickSend to local k3s on NodePort 30080 (with FME SDK key in a K8s Secret, never on argv)
 secret_doc = json.dumps({
     "apiVersion": "v1",
     "kind": "Secret",
@@ -290,12 +286,12 @@ subprocess.run(["kubectl", "rollout", "status", "deployment/quicksend", "-n", ha
 fme.wait_for_app_health(timeout_sec=90)
 print("QuickSend is live and connected to FME on port 30080.")
 
-# 7. Pre-create 3 metrics (time_to_send, transfer_failures, send_latency) now that FME workspace sync is warm;
+# 6. Pre-create 3 metrics (time_to_send, transfer_failures, send_latency) now that FME workspace sync is warm;
 #    student creates transfer_completion in Lab 3
 fme.ensure_precreated_metrics()
 print("Pre-created 3 FME metrics (time_to_send, transfer_failures, send_latency).")
 
-# 8. Pre-create starter quicksend_release_gate pipeline
+# 7. Pre-create starter quicksend_release_gate pipeline
 fme.upsert_pipeline(fme.render_pipeline_yaml(solved=False))
 print("Pre-created starter quicksend_release_gate pipeline.")
 

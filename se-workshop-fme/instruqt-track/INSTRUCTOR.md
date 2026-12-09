@@ -29,7 +29,7 @@ and AI-assisted release gating. Every core lab has **Skip** (a real solve script
 | 0:55 | Cloud Experimentation: conversion vs. guardrails, flag versions, AI Summarize | Show 5 | — |
 | 1:00 | Create `transfer_completion`, configure `QuickSend_Redesign` experiment, Recalculate, AI Summarize | Do 20 | 3 |
 | 1:20 | Automated release gates: FME steps inside Harness pipelines + Harness AI | Show 4 | — |
-| 1:24 | Faulty build (`ON_ERROR_RATE=0.25`) is live; Ask AI adds `FmeMetricCheck` + `FmeFlagKill`; run & watch auto-kill | Do 17 | 4 |
+| 1:24 | Faulty build (`ON_ERROR_RATE=0.5`) is live; Ask AI adds `FmeMetricCheck` + `FmeFlagKill`; run & watch auto-kill | Do 17 | 4 |
 | 1:41 | Wrap: deploy when ready, release when the evidence says so; Release Agent & governance | Show 4 | Bonus |
 
 **Running behind?** Have stragglers click **Skip**; every solve leaves their flag, metrics, experiment and pipeline in the exact state the next lab expects.
@@ -43,7 +43,7 @@ and AI-assisted release gating. Every core lab has **Skip** (a real solve script
 - [ ] **Test Bench on Live Results (`/results`):** Clicking **▶ Simulate 50 Users** streams filled/unfilled dots onto both arms and updates median send times.
 - [ ] **Experiment metrics & AI Summarize (Lab 3):** Lab 3 setup seeds 300 synthetic users automatically; clicking **Recalculate** populates `transfer_completion`, `time_to_send`, `transfer_failures`, and `send_latency`, and **Summarize** works.
 - [ ] **Ask AI prompt in Lab 4:** Run the Lab 4 prompt in Pipeline Studio on `quicksend-release-gate` and confirm it adds `FmeMetricCheck` + `FmeFlagKill` cleanly; verify the `<details>` backup YAML also saves and passes Check. Re-generate backup YAML after template edits with `uv run --with jinja2 tools/fme_yaml_backups.py`.
-- [ ] **GHCR image visibility:** Once `ghcr.io/harness-community/quicksend` package visibility is set to **Public** on GitHub, `setup-sandbox` pulls it directly without running the one-time `npm ci` init pod.
+- [ ] **QuickSend image:** `ghcr.io/harness-community/quicksend` is public, so `setup-sandbox` pulls the tag pinned in `QUICKSEND_GHCR_IMAGE` (`assets/lib/fme_checks.py`). If that tag isn't pullable, setup falls back to `node:24-alpine` plus a one-time `npm ci` pod, which is slower but works. The `quicksend-image` workflow takes the tag from `assets/app/package.json` and refuses to overwrite a published tag, so every app change needs a version bump there and a matching bump of the pin.
 
 ---
 
@@ -53,7 +53,7 @@ and AI-assisted release gating. Every core lab has **Skip** (a real solve script
 |---|---|---|
 | QuickSend stays on Classic after Lab 1 save | Student edited `Staging-<project>` instead of `Production-<project>`, or mistyped their `u-...` user id | Switch environment dropdown to `Production-<project>`, verify `qa-alice` and their footer `u-...` are under `on` Individual Targets |
 | Dynamic config didn't change button color | Invalid JSON or non-hex color (QuickSend validates `#rrggbb` so typos never break the UI) | Paste `{"accent":"#e8476a","cta":"Pay now"}` |
-| Experiment shows 0 impressions in Lab 3 | Student edited `quicksend_redesign` *after* Lab 3 started (every flag edit creates a new flag version starting from 0), or hasn't clicked **Recalculate** | Open **Live Results**, click **▶ Simulate 50 Users** twice, wait 90 seconds, then click **Recalculate** on the Experiment |
+| Experiment shows 0 impressions in Lab 3 | Student edited `quicksend_redesign` *after* Lab 3 started (every flag edit creates a new flag version starting from 0), or hasn't clicked **Recalculate** | Open **Live Results**, click **▶ Simulate 50 Users** once (each synthetic user repeats the same outcome, so a second click adds nothing), wait 90 seconds, then click **Recalculate** on the Experiment |
 | Lab 4 pipeline passes without killing the flag | `metric_check` failure strategy wasn't set to `Ignore`, or `kill_flag` condition step identifier didn't match | Paste the `<details>` backup YAML in Lab 4 and re-run |
 | Harness (new window) says "not authorized" | Student's browser is already signed into their corporate Harness account | Open the link in an Incognito / InPrivate window |
 
