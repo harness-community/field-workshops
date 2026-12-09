@@ -24,8 +24,7 @@ tags:
 - feature-flags
 - fme
 owner: harness-se
-developers:
-- sean.carolan@harness.io
+developers: []
 maintenance: true
 show_timer: true
 skipping_enabled: true

@@ -13,7 +13,6 @@ tags:
 owner: harness-se
 developers:
 - joseph.titra@harness.io
-- sean.carolan@harness.io
 maintenance: true
 show_timer: true
 idle_timeout: 1800

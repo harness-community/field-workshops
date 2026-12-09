@@ -20,7 +20,6 @@ tags:
 owner: harness-se
 developers:
 - thomas.kouhsari@harness.io
-- sean.carolan@harness.io
 maintenance: true
 show_timer: true
 idle_timeout: 3600
