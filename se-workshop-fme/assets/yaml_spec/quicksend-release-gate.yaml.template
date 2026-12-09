@@ -116,13 +116,13 @@ pipeline:
                   name: let events land
                   identifier: let_events_land
                   spec:
-                    duration: 3m
+                    duration: 4m
 {% if solved %}
               - step:
                   type: FmeMetricCheck
                   name: metric check
                   identifier: metric_check
-                  timeout: 6m
+                  timeout: 7m
                   spec:
                     flagName: quicksend_redesign
                     environment: <+pipeline.variables.fme_environment>

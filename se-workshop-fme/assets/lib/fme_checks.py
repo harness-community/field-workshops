@@ -878,7 +878,7 @@ def collect_step_types(node):
     return found
 
 
-def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=900):
+def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=1080):
     r = req_retry(
         "POST",
         f"{HARNESS_API}/pipeline/api/pipeline/execute/{pipeline_id}",
@@ -900,13 +900,20 @@ def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=900):
             "GET",
             f"{HARNESS_API}/pipeline/api/pipelines/execution/v2/{plan_id}",
             headers=headers(),
-            params=ng_scope(),
+            params={**ng_scope(), "renderFullBottomGraph": "true"},
         )
         if rs.ok:
-            summary = (rs.json().get("data") or {}).get("pipelineExecutionSummary") or {}
+            rdata = rs.json().get("data") or {}
+            summary = rdata.get("pipelineExecutionSummary") or {}
             status = summary.get("status")
             if status in PASSED:
                 print(f"Pipeline execution {plan_id} finished: {status}")
+                node_map = (rdata.get("executionGraph") or {}).get("nodeMap") or {}
+                for node in node_map.values():
+                    ident = node.get("identifier")
+                    if ident in ("metric_check", "kill_flag"):
+                        mc = (node.get("outcomes") or {}).get("metricCheck")
+                        print(f"  step {ident}: status={node.get('status')} metricCheck={json.dumps(mc)}")
                 return summary
             if status and status not in IN_PROGRESS:
                 raise RuntimeError(f"Pipeline execution {plan_id} ended with status {status}")
