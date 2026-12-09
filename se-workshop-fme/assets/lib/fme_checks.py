@@ -777,11 +777,14 @@ def app_results():
     return r.json()
 
 
-def simulate_traffic(users=60, duration=8, reset=False):
+def simulate_traffic(users=60, duration=8, reset=False, prefix=""):
     wait_for_app_health(timeout_sec=60)
+    params = {"users": users, "duration": duration, "reset": "1" if reset else "0"}
+    if prefix:
+        params["prefix"] = prefix
     r = requests.post(
         f"{LOCAL_APP_URL}/api/simulate",
-        params={"users": users, "duration": duration, "reset": "1" if reset else "0"},
+        params=params,
         timeout=max(60, int(duration) + 45),
     )
     r.raise_for_status()
@@ -914,6 +917,24 @@ def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=1800):
                     if ident in ("metric_check", "kill_flag"):
                         mc = (node.get("outcomes") or {}).get("metricCheck")
                         print(f"  step {ident}: status={node.get('status')} metricCheck={json.dumps(mc)}")
+                        if ident == "metric_check":
+                            try:
+                                import io
+                                import urllib.parse
+                                import zipfile
+                                lks = (((node.get("executableResponses") or [{}])[0].get("async") or {}).get("logKeys") or [])
+                                for lk in lks[:1]:
+                                    q = urllib.parse.urlencode({"accountID": ACCOUNT_ID, "prefix": lk})
+                                    lr = req_retry("POST", f"{HARNESS_API}/gateway/log-service/blob/download?{q}", headers=headers())
+                                    if lr.ok and (lr.json() or {}).get("link"):
+                                        zr = requests.get(lr.json()["link"], timeout=20)
+                                        if zr.ok:
+                                            zf = zipfile.ZipFile(io.BytesIO(zr.content))
+                                            for nm in zf.namelist():
+                                                txt = zf.read(nm).decode("utf-8", errors="replace")
+                                                print(f"  metric_check step log:\n{txt[-2500:]}")
+                            except Exception as lexc:
+                                print(f"  metric_check log fetch note: {lexc}")
                 try:
                     fdef = get_flag_def(FLAG_NAME) or {}
                     meta = load_meta()

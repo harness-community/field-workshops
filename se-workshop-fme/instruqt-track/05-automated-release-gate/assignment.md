@@ -67,7 +67,7 @@ Ask Harness AI to wire the Metric Check and Kill Switch
 ```
 In the quicksend_release_gate pipeline, inside the feature_check Custom stage right after the let_events_land Wait step, add two steps:
 
-1. An FmeMetricCheck step named "metric check" (identifier metric_check, timeout 23m) for flagName quicksend_redesign and environment <+pipeline.variables.fme_environment>, with lookbackWindow 35m, metrics list containing ref transfer_failures, and Jexl failureCriteria condition:
+1. An FmeMetricCheck step named "metric check" (identifier metric_check, timeout 15m) for flagName quicksend_redesign and environment <+pipeline.variables.fme_environment>, with lookbackWindow 25m, metrics list containing ref transfer_failures, and Jexl failureCriteria condition:
 <+metric("transfer_failures").treatment("on").mean> > 0.02
 Set its failureStrategies on AllErrors to Ignore so the pipeline can proceed to the kill step when the metric check fails.
 
@@ -184,7 +184,7 @@ pipeline:
                           curl -fsS "<+pipeline.variables.quicksend_url>/api/flag-info" || true
                           echo ""
                           echo "Sending <+pipeline.variables.synthetic_users> synthetic users to <+pipeline.variables.quicksend_url>..."
-                          curl -fsS -X POST "<+pipeline.variables.quicksend_url>/api/simulate?users=<+pipeline.variables.synthetic_users>&duration=12&reset=1"
+                          curl -fsS -X POST "<+pipeline.variables.quicksend_url>/api/simulate?users=<+pipeline.variables.synthetic_users>&duration=12&reset=1&prefix=gate<+pipeline.sequenceId>"
                           echo ""
                           echo "Waiting 20s for SDK impressions and events to flush to FME..."
                           sleep 20
@@ -210,11 +210,11 @@ pipeline:
                   type: FmeMetricCheck
                   name: metric check
                   identifier: metric_check
-                  timeout: 23m
+                  timeout: 15m
                   spec:
                     flagName: quicksend_redesign
                     environment: <+pipeline.variables.fme_environment>
-                    lookbackWindow: 35m
+                    lookbackWindow: 25m
                     metrics:
                       - ref: transfer_failures
                     failureCriteria:

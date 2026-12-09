@@ -98,7 +98,7 @@ pipeline:
                           curl -fsS "<+pipeline.variables.quicksend_url>/api/flag-info" || true
                           echo ""
                           echo "Sending <+pipeline.variables.synthetic_users> synthetic users to <+pipeline.variables.quicksend_url>..."
-                          curl -fsS -X POST "<+pipeline.variables.quicksend_url>/api/simulate?users=<+pipeline.variables.synthetic_users>&duration=12&reset=1"
+                          curl -fsS -X POST "<+pipeline.variables.quicksend_url>/api/simulate?users=<+pipeline.variables.synthetic_users>&duration=12&reset=1&prefix=gate<+pipeline.sequenceId>"
                           echo ""
                           echo "Waiting 20s for SDK impressions and events to flush to FME..."
                           sleep 20
@@ -124,11 +124,11 @@ pipeline:
                   type: FmeMetricCheck
                   name: metric check
                   identifier: metric_check
-                  timeout: 23m
+                  timeout: 15m
                   spec:
                     flagName: quicksend_redesign
                     environment: <+pipeline.variables.fme_environment>
-                    lookbackWindow: 35m
+                    lookbackWindow: 25m
                     metrics:
                       - ref: transfer_failures
                     failureCriteria:

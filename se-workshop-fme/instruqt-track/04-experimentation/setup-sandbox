@@ -22,5 +22,5 @@ if defn and fme.is_flag_killed(defn):
     time.sleep(4)
 
 # Seed 300 synthetic users across the clean 50/50 version so impressions & events flush to FME
-sim = fme.simulate_traffic(users=300, duration=15, reset=True)
+sim = fme.simulate_traffic(users=300, duration=15, reset=True, prefix="lab3")
 print(f"Lab 3 setup seeded 300 synthetic users: {sim}")
