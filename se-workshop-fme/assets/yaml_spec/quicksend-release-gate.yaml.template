@@ -93,10 +93,12 @@ pipeline:
                       spec:
                         script: |-
                           set -euo pipefail
-                          echo "Waiting 6s for QuickSend SDK to receive the new flag version..."
-                          sleep 6
+                          echo "Waiting 15s for QuickSend SDK to receive the new flag version..."
+                          sleep 15
+                          curl -fsS "<+pipeline.variables.quicksend_url>/api/flag-info" || true
+                          echo ""
                           echo "Sending <+pipeline.variables.synthetic_users> synthetic users to <+pipeline.variables.quicksend_url>..."
-                          curl -fsS -X POST "<+pipeline.variables.quicksend_url>/api/simulate?users=<+pipeline.variables.synthetic_users>&duration=10&reset=1"
+                          curl -fsS -X POST "<+pipeline.variables.quicksend_url>/api/simulate?users=<+pipeline.variables.synthetic_users>&duration=12&reset=1"
                           echo ""
                           echo "Waiting 20s for SDK impressions and events to flush to FME..."
                           sleep 20

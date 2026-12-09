@@ -49,7 +49,7 @@ spec:
             - name: ENV_NAME
               value: "{{ fme_env_name }}"
             - name: APP_VERSION
-              value: "0.2.1"
+              value: "0.2.2"
             - name: WORKSHOP_MODE
               value: "1"
             - name: ON_ERROR_RATE

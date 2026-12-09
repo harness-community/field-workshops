@@ -37,7 +37,7 @@ FLAG_NAME = "quicksend_redesign"
 EXPERIMENT_NAME = "QuickSend_Redesign"
 PIPELINE_ID = "quicksend_release_gate"
 LOCAL_APP_URL = "http://127.0.0.1:30080"
-QUICKSEND_GHCR_IMAGE = "ghcr.io/harness-community/quicksend:0.2.1"
+QUICKSEND_GHCR_IMAGE = "ghcr.io/harness-community/quicksend:0.2.2"
 
 IN_PROGRESS = {
     "Running", "AsyncWaiting", "TaskWaiting", "TimedWaiting", "Queued", "NotStarted",
@@ -916,13 +916,27 @@ def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=1080):
                         print(f"  step {ident}: status={node.get('status')} metricCheck={json.dumps(mc)}")
                 try:
                     fdef = get_flag_def(FLAG_NAME) or {}
-                    print(f"  flag impressions meta: {fdef.get('impressions')}")
+                    meta = load_meta()
+                    split_def = {}
+                    if meta.get("ws_id") and meta.get("prod_env_id"):
+                        rsd = req_retry(
+                            "GET",
+                            f"{SPLIT_API}/splits/ws/{meta['ws_id']}/{FLAG_NAME}/environments/{meta['prod_env_id']}",
+                            headers=headers(),
+                        )
+                        if rsd.ok:
+                            split_def = rsd.json()
+                    app_fi = requests.get(f"{LOCAL_APP_URL}/api/flag-info", timeout=5).json()
+                    print(
+                        f"  flag diag: impressions={fdef.get('impressions')} "
+                        f"split_changeNumber={split_def.get('changeNumber')} app_flagInfo={app_fi}"
+                    )
                     qlogs = subprocess.run(
-                        ["kubectl", "logs", "deployment/quicksend", "-n", project(), "--tail=25"],
+                        ["kubectl", "logs", "deployment/quicksend", "-n", project(), "--tail=35"],
                         capture_output=True, text=True, timeout=10,
                     ).stdout.strip()
                     if qlogs:
-                        print(f"  quicksend pod logs:\n{qlogs[-800:]}")
+                        print(f"  quicksend pod logs:\n{qlogs[-1200:]}")
                 except Exception as exc:
                     print(f"  diag note: {exc}")
                 return summary

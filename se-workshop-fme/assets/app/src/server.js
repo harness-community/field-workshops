@@ -56,12 +56,21 @@ function createFmeClient(cfg) {
     // Send every impression (no 1-hour OPTIMIZED dedupe) and flush quickly so
     // deterministic workshop user keys can be reused without inflating MTKs.
     sync: { impressionsMode: 'DEBUG' },
-    scheduler: { impressionsRefreshRate: 15, eventsPushRate: 10 },
+    scheduler: {
+      featuresRefreshRate: 5,
+      segmentsRefreshRate: 15,
+      impressionsRefreshRate: 10,
+      eventsPushRate: 5,
+    },
+    debug: cfg.sdkKey === 'localhost' ? false : 'WARN',
   };
   if (cfg.sdkKey === 'localhost' && cfg.localhostFile) {
     settings.features = cfg.localhostFile;
   }
-  return SplitFactory(settings).client();
+  const factory = SplitFactory(settings);
+  const client = factory.client();
+  client._manager = factory.manager();
+  return client;
 }
 
 // Dynamic config on the "on" treatment restyles the redesign without a
@@ -165,8 +174,26 @@ function userFrom(req, url) {
 
 function createServer(cfg, client) {
   let ready = false;
+  const flagInfo = () => {
+    try {
+      const view = client._manager && client._manager.split(cfg.flag);
+      return view
+        ? { flag: cfg.flag, changeNumber: view.changeNumber, killed: view.killed, treatments: view.treatments }
+        : { flag: cfg.flag, changeNumber: null };
+    } catch {
+      return { flag: cfg.flag, changeNumber: null };
+    }
+  };
   client.whenReady().then(() => { ready = true; }, () => { ready = false; });
-  client.on(client.Event.SDK_READY, () => { ready = true; });
+  client.on(client.Event.SDK_READY, () => {
+    ready = true;
+    if (cfg.sdkKey !== 'localhost') console.log('fme sdk_ready', JSON.stringify(flagInfo()));
+  });
+  if (client.Event && client.Event.SDK_UPDATE) {
+    client.on(client.Event.SDK_UPDATE, () => {
+      if (cfg.sdkKey !== 'localhost') console.log('fme sdk_update', JSON.stringify(flagInfo()));
+    });
+  }
 
   const store = createStore();
   const listeners = new Set();
@@ -329,6 +356,10 @@ function createServer(cfg, client) {
         return send(res, 200, { treatment, first, sent: store.sentBy(user) });
       }
 
+      if (req.method === 'GET' && cfg.workshopMode && path === '/api/flag-info') {
+        return send(res, 200, flagInfo());
+      }
+
       if (req.method === 'POST' && cfg.workshopMode && path === '/api/reset') {
         store.reset();
         broadcast();
@@ -349,7 +380,7 @@ function createServer(cfg, client) {
           concurrency: pick('concurrency') ?? 10,
           prefix: String(pick('prefix') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 16),
         });
-        return send(res, 200, stats);
+        return send(res, 200, { ...stats, flagInfo: flagInfo() });
       }
 
       if (req.method === 'GET' && path === '/api/results') {

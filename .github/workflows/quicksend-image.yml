@@ -41,12 +41,13 @@ jobs:
         with:
           context: se-workshop-fme/assets/app
           push: true
-          build-args: APP_VERSION=0.2.1
+          build-args: APP_VERSION=0.2.2
           tags: |
+            ghcr.io/${{ github.repository_owner }}/quicksend:0.2.2
             ghcr.io/${{ github.repository_owner }}/quicksend:0.2.1
             ghcr.io/${{ github.repository_owner }}/quicksend:0.2.0
             ghcr.io/${{ github.repository_owner }}/quicksend:latest
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=QuickSend sample app for the Harness FME workshop
-            org.opencontainers.image.version=0.2.1
+            org.opencontainers.image.version=0.2.2
