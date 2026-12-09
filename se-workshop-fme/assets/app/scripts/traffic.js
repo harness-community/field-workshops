@@ -7,7 +7,7 @@
 // design it was served. Their ids start with "synth-", and the projector page
 // counts their transfers separately. Turn it off when the room is playing.
 //
-//   node scripts/traffic.js --url https://quicksend.<id>.eastus.azurecontainerapps.io \
+//   node scripts/traffic.js --url http://localhost:30080 \
 //     --users 300 --duration 120
 
 const args = Object.fromEntries(

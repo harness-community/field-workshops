@@ -53,8 +53,10 @@ function createFmeClient(cfg) {
   const settings = {
     core: { authorizationKey: cfg.sdkKey },
     startup: { readyTimeout: 10 },
-    // Flush faster than the defaults so data shows up in FME during the demo.
-    scheduler: { impressionsRefreshRate: 30, eventsPushRate: 10 },
+    // Send every impression (no 1-hour OPTIMIZED dedupe) and flush quickly so
+    // deterministic workshop user keys can be reused without inflating MTKs.
+    sync: { impressionsMode: 'DEBUG' },
+    scheduler: { impressionsRefreshRate: 15, eventsPushRate: 10 },
   };
   if (cfg.sdkKey === 'localhost' && cfg.localhostFile) {
     settings.features = cfg.localhostFile;
@@ -202,7 +204,10 @@ function createServer(cfg, client) {
     const total = Math.max(1, Math.min(500, Math.round(Number(users) || 60)));
     const durMs = Math.max(0, Math.min(120, Number(durationSec) >= 0 ? Number(durationSec) : 8)) * 1000;
     const workers = Math.max(1, Math.min(20, Math.round(Number(concurrency) || 10)));
-    const pfx = `synth-${prefix || Date.now().toString(36)}`;
+    // Default to a fixed synthetic key pool (synth-ws-0..N) so repeated lab
+    // runs and multi-student workshops reuse the same ~300 MTKs instead of
+    // minting hundreds of new Monthly Tracked Keys on every simulation.
+    const pfx = `synth-${prefix || 'ws'}`;
     const gap = total > 0 ? durMs / total : 0;
     const stats = { users: 0, sent: 0, errors: 0, byTreatment: {} };
     let next = 0;
@@ -213,6 +218,8 @@ function createServer(cfg, client) {
       stats.users += 1;
       const bucket = (stats.byTreatment[treatment] ||= { users: 0, sent: 0, errors: 0 });
       bucket.users += 1;
+      // Ensure event timestamps are strictly after the impression timestamp.
+      await sleep(5);
 
       const prof = SIM_PROFILE[treatment] || SIM_PROFILE.off;
       if (Math.random() >= prof.finish) {

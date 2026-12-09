@@ -37,7 +37,7 @@ FLAG_NAME = "quicksend_redesign"
 EXPERIMENT_NAME = "QuickSend_Redesign"
 PIPELINE_ID = "quicksend_release_gate"
 LOCAL_APP_URL = "http://127.0.0.1:30080"
-QUICKSEND_GHCR_IMAGE = "ghcr.io/harness-community/quicksend:0.2.0"
+QUICKSEND_GHCR_IMAGE = "ghcr.io/harness-community/quicksend:0.2.1"
 
 IN_PROGRESS = {
     "Running", "AsyncWaiting", "TaskWaiting", "TimedWaiting", "Queued", "NotStarted",
@@ -914,6 +914,17 @@ def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=1080):
                     if ident in ("metric_check", "kill_flag"):
                         mc = (node.get("outcomes") or {}).get("metricCheck")
                         print(f"  step {ident}: status={node.get('status')} metricCheck={json.dumps(mc)}")
+                try:
+                    fdef = get_flag_def(FLAG_NAME) or {}
+                    print(f"  flag impressions meta: {fdef.get('impressions')}")
+                    qlogs = subprocess.run(
+                        ["kubectl", "logs", "deployment/quicksend", "-n", project(), "--tail=25"],
+                        capture_output=True, text=True, timeout=10,
+                    ).stdout.strip()
+                    if qlogs:
+                        print(f"  quicksend pod logs:\n{qlogs[-800:]}")
+                except Exception as exc:
+                    print(f"  diag note: {exc}")
                 return summary
             if status and status not in IN_PROGRESS:
                 raise RuntimeError(f"Pipeline execution {plan_id} ended with status {status}")
