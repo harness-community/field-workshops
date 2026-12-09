@@ -37,7 +37,7 @@ FLAG_NAME = "quicksend_redesign"
 EXPERIMENT_NAME = "QuickSend_Redesign"
 PIPELINE_ID = "quicksend_release_gate"
 LOCAL_APP_URL = "http://127.0.0.1:30080"
-QUICKSEND_GHCR_IMAGE = "ghcr.io/harness-community/quicksend:0.2.2"
+QUICKSEND_GHCR_IMAGE = "ghcr.io/harness-community/quicksend:0.2.3"
 
 IN_PROGRESS = {
     "Running", "AsyncWaiting", "TaskWaiting", "TimedWaiting", "Queued", "NotStarted",
@@ -913,53 +913,8 @@ def run_pipeline_and_wait(pipeline_id=PIPELINE_ID, timeout_sec=1800):
                 print(f"Pipeline execution {plan_id} finished: {status}")
                 node_map = (rdata.get("executionGraph") or {}).get("nodeMap") or {}
                 for node in node_map.values():
-                    ident = node.get("identifier")
-                    if ident in ("metric_check", "kill_flag"):
-                        mc = (node.get("outcomes") or {}).get("metricCheck")
-                        print(f"  step {ident}: status={node.get('status')} metricCheck={json.dumps(mc)}")
-                        if ident == "metric_check":
-                            try:
-                                import io
-                                import urllib.parse
-                                import zipfile
-                                lks = (((node.get("executableResponses") or [{}])[0].get("async") or {}).get("logKeys") or [])
-                                for lk in lks[:1]:
-                                    q = urllib.parse.urlencode({"accountID": ACCOUNT_ID, "prefix": lk})
-                                    lr = req_retry("POST", f"{HARNESS_API}/gateway/log-service/blob/download?{q}", headers=headers())
-                                    if lr.ok and (lr.json() or {}).get("link"):
-                                        zr = requests.get(lr.json()["link"], timeout=20)
-                                        if zr.ok:
-                                            zf = zipfile.ZipFile(io.BytesIO(zr.content))
-                                            for nm in zf.namelist():
-                                                txt = zf.read(nm).decode("utf-8", errors="replace")
-                                                print(f"  metric_check step log:\n{txt[-2500:]}")
-                            except Exception as lexc:
-                                print(f"  metric_check log fetch note: {lexc}")
-                try:
-                    fdef = get_flag_def(FLAG_NAME) or {}
-                    meta = load_meta()
-                    split_def = {}
-                    if meta.get("ws_id") and meta.get("prod_env_id"):
-                        rsd = req_retry(
-                            "GET",
-                            f"{SPLIT_API}/splits/ws/{meta['ws_id']}/{FLAG_NAME}/environments/{meta['prod_env_id']}",
-                            headers=headers(),
-                        )
-                        if rsd.ok:
-                            split_def = rsd.json()
-                    app_fi = requests.get(f"{LOCAL_APP_URL}/api/flag-info", timeout=5).json()
-                    print(
-                        f"  flag diag: impressions={fdef.get('impressions')} "
-                        f"split_changeNumber={split_def.get('changeNumber')} app_flagInfo={app_fi}"
-                    )
-                    qlogs = subprocess.run(
-                        ["kubectl", "logs", "deployment/quicksend", "-n", project(), "--tail=35"],
-                        capture_output=True, text=True, timeout=10,
-                    ).stdout.strip()
-                    if qlogs:
-                        print(f"  quicksend pod logs:\n{qlogs[-1200:]}")
-                except Exception as exc:
-                    print(f"  diag note: {exc}")
+                    if node.get("identifier") in ("metric_check", "kill_flag"):
+                        print(f"  step {node.get('identifier')}: status={node.get('status')}")
                 return summary
             if status and status not in IN_PROGRESS:
                 raise RuntimeError(f"Pipeline execution {plan_id} ended with status {status}")
@@ -987,20 +942,29 @@ def list_recent_executions(pipeline_id=PIPELINE_ID, size=10):
 # Full FME Resource Cleanup (must run BEFORE delete_harness_project)
 # ------------------------------------------------------------------------------------------
 def cleanup_fme_project(prj=None):
-    """Delete experiments, flag definitions, flags, segments, metrics and SDK keys."""
+    """Delete the SDK key, experiments, flag definitions, flags and metrics.
+
+    Best effort: every failure is printed and cleanup carries on, so one stuck object never
+    blocks deleting the Harness project.
+    """
     p = prj or project()
     if not p or not PAT:
         return
+
+    def _del(url, what, **kwargs):
+        try:
+            r = requests.delete(url, headers=headers(), timeout=20, **kwargs)
+            if not r.ok and r.status_code != 404:
+                print(f"Cleanup warning ({what}): HTTP {r.status_code} {r.text[:200]}")
+        except requests.RequestException as exc:
+            print(f"Cleanup warning ({what}): {exc}")
     scope = fme_scope(p)
     meta = load_meta()
 
     # 1. Revoke server-side SDK key if recorded
     sdk_key = load_sdk_key()
     if sdk_key:
-        try:
-            requests.delete(f"{SPLIT_API}/apiKeys/{sdk_key}", headers=headers(), timeout=20)
-        except Exception as exc:
-            print(f"Cleanup warning (SDK key): {exc}")
+        _del(f"{SPLIT_API}/apiKeys/{sdk_key}", "SDK key")
 
     # 2. Discover workspace & environments
     ws_id = meta.get("ws_id")
@@ -1042,19 +1006,15 @@ def cleanup_fme_project(prj=None):
             if r_exp.ok:
                 for exp in unwrap_items(r_exp.json()):
                     if exp.get("id"):
-                        requests.delete(f"{HARNESS_API}/fme/api/v4/experiments/{exp['id']}",
-                                        headers=headers(), params=scope, timeout=20)
+                        _del(f"{HARNESS_API}/fme/api/v4/experiments/{exp['id']}",
+                             f"experiment {exp['id']}", params=scope)
             for env in envs:
                 eid = env.get("id")
                 if eid:
-                    requests.delete(
-                        f"{HARNESS_API}/fme/api/v4/feature-flag-definitions/{fname}",
-                        headers=headers(),
-                        params={**scope, "environment_id": eid},
-                        timeout=20,
-                    )
-            requests.delete(f"{HARNESS_API}/fme/api/v4/feature-flags/{fname}",
-                            headers=headers(), params=scope, json={}, timeout=20)
+                    _del(f"{HARNESS_API}/fme/api/v4/feature-flag-definitions/{fname}",
+                         f"flag definition {fname}/{eid}", params={**scope, "environment_id": eid})
+            _del(f"{HARNESS_API}/fme/api/v4/feature-flags/{fname}", f"flag {fname}",
+                 params=scope, json={})
     except Exception as exc:
         print(f"Cleanup warning (flags/experiments): {exc}")
 
@@ -1065,7 +1025,6 @@ def cleanup_fme_project(prj=None):
         if r_m.ok:
             for m in unwrap_items(r_m.json()):
                 if m.get("id"):
-                    requests.delete(f"{HARNESS_API}/fme/api/v4/metrics/{m['id']}",
-                                    headers=headers(), params=scope, timeout=20)
+                    _del(f"{HARNESS_API}/fme/api/v4/metrics/{m['id']}", f"metric {m.get('name') or m['id']}", params=scope)
     except Exception as exc:
         print(f"Cleanup warning (metrics): {exc}")

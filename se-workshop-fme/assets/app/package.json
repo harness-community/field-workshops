@@ -1,6 +1,6 @@
 {
   "name": "quicksend-fme-demo",
-  "version": "1.0.0",
+  "version": "0.2.3",
   "private": true,
   "description": "Harness FME demo: a 50/50 test of a redesigned send-money screen, with phones in the room as the users",
   "main": "src/server.js",

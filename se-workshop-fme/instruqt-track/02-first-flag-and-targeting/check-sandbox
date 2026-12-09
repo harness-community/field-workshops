@@ -27,6 +27,16 @@ treatments = {t.get("name"): t for t in (defn.get("treatments") or [])}
 if "on" not in treatments or "off" not in treatments:
     fme.fail(f"'{fme.FLAG_NAME}' should define both 'on' and 'off' treatments in '{env_name}'.")
 
+# Everyone who isn't individually targeted must stay on Classic ("off")
+default_on = sum(b.get("size", 0) for b in (defn.get("defaultRule") or []) if b.get("treatment") == "on")
+if default_on > 0:
+    fme.fail(
+        f"The Default rule in '{env_name}' serves 'on' to {default_on}% of users. Set it to serve 'off' "
+        "so only your Individual Targets see QuickSend, then save changes."
+    )
+if defn.get("defaultTreatment") not in (None, "off"):
+    fme.fail(f"Set the Default treatment (served when killed) to 'off' in '{env_name}' and save changes.")
+
 on_t = treatments["on"]
 on_keys = set(on_t.get("keys") or [])
 if "qa-alice" not in on_keys:

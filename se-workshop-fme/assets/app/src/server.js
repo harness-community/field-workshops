@@ -22,11 +22,24 @@ const PAYEES = [
 const MISSION = { payee: 'alex', amount: 20 };
 const payeeById = new Map(PAYEES.map((p) => [p.id, p]));
 
+// ON_ERROR_RATE is a fraction from 0 to 1. Anything else ("None", "25") would
+// otherwise turn fault injection silently off or up to 100%, so warn and clamp.
+function rate(value) {
+  if (value === undefined || value === '') return 0;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > 1) {
+    console.warn(`ON_ERROR_RATE=${value} is not a fraction from 0 to 1; using ${Number.isFinite(n) && n > 1 ? 1 : 0}`);
+    return Number.isFinite(n) && n > 1 ? 1 : 0;
+  }
+  return n;
+}
+
 function loadConfig(env = process.env) {
   const basePath = (env.BASE_PATH || '').replace(/\/+$/, '');
   return {
     port: Number(env.PORT || 8080),
-    sdkKey: env.FME_SDK_KEY || 'localhost',
+    // Trimmed: a key file written with a trailing newline would otherwise fail auth.
+    sdkKey: (env.FME_SDK_KEY || '').trim() || 'localhost',
     localhostFile: env.FME_LOCALHOST_FILE,
     flag: env.FLAG_NAME || 'quicksend_redesign',
     trafficType: env.TRAFFIC_TYPE || 'user',
@@ -37,11 +50,11 @@ function loadConfig(env = process.env) {
     publicUrl: (env.PUBLIC_URL || '').replace(/\/+$/, ''),
     // Fault injection for the "on" treatment: a bad release of the redesign,
     // so a run can show Metric Check failing and the kill switch. 0 is healthy.
-    onErrorRate: Number(env.ON_ERROR_RATE || 0),
-    onLatencyMs: Number(env.ON_LATENCY_MS || 0),
+    onErrorRate: rate(env.ON_ERROR_RATE),
+    onLatencyMs: Math.max(0, Number(env.ON_LATENCY_MS) || 0),
     // Rehearsal without FME: in localhost mode, split users 50/50 by a hash
     // of their id instead of reading the flag file. Ignored with a real key.
-    localSplit: env.LOCAL_SPLIT === '1' && (env.FME_SDK_KEY || 'localhost') === 'localhost',
+    localSplit: env.LOCAL_SPLIT === '1' && ((env.FME_SDK_KEY || '').trim() || 'localhost') === 'localhost',
     // Instruqt workshop mode: replaces the phone QR code on /results with a
     // browser test bench and enables POST /api/simulate + POST /api/reset so
     // sandboxes and delegate steps can drive synthetic users without host Node.
@@ -226,6 +239,11 @@ function createServer(cfg, client) {
   const PAYEE_IDS = PAYEES.map((p) => p.id);
   const AMOUNTS = [5, 10, 20, 50];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Each synthetic key rolls the same outcome on every run: a fresh roll per
+  // run would give a key that gave up last time another chance to send, so
+  // repeated simulations over the same key pool would push both arms toward
+  // 100% completion and erase the difference the experiment is measuring.
+  const roll = (user, salt) => crypto.createHash('sha1').update(`${user}:${salt}`).digest().readUInt32BE(0) / 0x100000000;
 
   async function simulateTraffic({ users = 60, durationSec = 8, concurrency = 10, prefix = '' } = {}) {
     const total = Math.max(1, Math.min(500, Math.round(Number(users) || 60)));
@@ -249,18 +267,18 @@ function createServer(cfg, client) {
       await sleep(5);
 
       const prof = SIM_PROFILE[treatment] || SIM_PROFILE.off;
-      if (Math.random() >= prof.finish) {
+      if (roll(u, 'finish') >= prof.finish) {
         broadcast();
         return;
       }
-      const right = Math.random() < prof.accurate;
-      const payee = right ? MISSION.payee : PAYEE_IDS[Math.floor(Math.random() * PAYEE_IDS.length)];
-      const amount = right ? MISSION.amount : AMOUNTS[Math.floor(Math.random() * AMOUNTS.length)];
-      const seconds = Math.round((prof.secs[0] + Math.random() * (prof.secs[1] - prof.secs[0])) * 10) / 10;
+      const right = roll(u, 'accurate') < prof.accurate;
+      const payee = right ? MISSION.payee : PAYEE_IDS[Math.floor(roll(u, 'payee') * PAYEE_IDS.length)];
+      const amount = right ? MISSION.amount : AMOUNTS[Math.floor(roll(u, 'amount') * AMOUNTS.length)];
+      const seconds = Math.round((prof.secs[0] + roll(u, 'secs') * (prof.secs[1] - prof.secs[0])) * 10) / 10;
 
       const started = Date.now();
       if (treatment === 'on' && cfg.onLatencyMs > 0) await sleep(cfg.onLatencyMs);
-      if (treatment === 'on' && Math.random() < cfg.onErrorRate) {
+      if (treatment === 'on' && roll(u, 'error') < cfg.onErrorRate) {
         store.error(treatment);
         track(u, 'app_error', null, { route: 'send', treatment });
         stats.errors += 1;
